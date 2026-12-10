@@ -113,6 +113,7 @@ const JHANDI_SPECIAL_RULES = [
 interface RulesSectionProps {
   activeGame: GameId;
   isVipUnlimited?: boolean;
+  isNoBetLimit?: boolean;
 }
 
 const COLOUR_SPECIAL_RULES = [
@@ -283,17 +284,19 @@ const DRAGON_TIGER_SPECIAL_RULES = [
 export const RulesSection: React.FC<RulesSectionProps> = ({
   activeGame,
   isVipUnlimited = false,
+  isNoBetLimit = false,
 }) => {
   const formatVipRule = (rule: { label: string; detail: string; color: string }) => {
-    if (!isVipUnlimited) return rule;
-    if (rule.label.includes('25K DC Max Bet Limit')) {
+    if ((isVipUnlimited || isNoBetLimit) && rule.label.includes('25K DC Max Bet Limit')) {
       return {
         ...rule,
-        label: 'No Bet Limit (VIP)',
-        detail: 'Is VIP account par koi max bet limit nahi hai — full balance tak bet lagayi ja sakti hai.',
+        label: isVipUnlimited ? 'No Bet Limit (VIP)' : 'No Bet Limit (Enabled)',
+        detail: isVipUnlimited
+          ? 'Is VIP account par koi max bet limit nahi hai — full balance tak bet lagayi ja sakti hai.'
+          : 'Is ID par Admin ne No Bet Limit enable kiya hai — full balance tak bet lagayi ja sakti hai.',
       };
     }
-    if (rule.label.includes('24 Hours Claim 10K')) {
+    if (isVipUnlimited && rule.label.includes('24 Hours Claim 10K')) {
       return {
         ...rule,
         label: '1 Hour Claim 1Cr',

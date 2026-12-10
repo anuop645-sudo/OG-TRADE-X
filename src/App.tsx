@@ -214,6 +214,7 @@ export default function App() {
   const [firebaseReferralCode, setFirebaseReferralCode] = useState<string>('');
   const [firebaseAuthMethod, setFirebaseAuthMethod] = useState<'email' | 'mobile'>('email');
   const [firebasePhoneNumber, setFirebasePhoneNumber] = useState<string>('');
+  const [firebaseNoBetLimit, setFirebaseNoBetLimit] = useState<boolean>(false);
   const [suspendedNotice, setSuspendedNotice] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
   const [copiedPublicUid, setCopiedPublicUid] = useState<boolean>(false);
@@ -367,6 +368,7 @@ export default function App() {
         jhandiWinStreakRef.current = payload.profile.jhandiWinStreak || 0;
         sevenUpWinStreakRef.current = payload.profile.sevenUpWinStreak || 0;
         dragonTigerWinStreakRef.current = payload.profile.dragonTigerWinStreak || 0;
+        setFirebaseNoBetLimit(Boolean(payload.profile.noBetLimit));
         setProfileLoaded(true);
         setBackendAlert(null);
         setSuspendedNotice(null);
@@ -408,6 +410,7 @@ export default function App() {
         setFirebaseReferralCode('');
         setFirebaseAuthMethod('email');
         setFirebasePhoneNumber('');
+        setFirebaseNoBetLimit(false);
         setProfileModalOpen(false);
       }
     });
@@ -500,6 +503,7 @@ export default function App() {
         if (typeof d.followBonusClaimed === 'boolean') {
           setFollowBonusClaimed(d.followBonusClaimed);
         }
+        setFirebaseNoBetLimit(Boolean(d.noBetLimit));
         if (typeof d.displayName === 'string') setFirebaseDisplayName(d.displayName);
         if (typeof d.publicUid === 'string' && d.publicUid) setFirebasePublicUid(d.publicUid);
         if (typeof d.referralCode === 'string' && d.referralCode) {
@@ -870,7 +874,8 @@ export default function App() {
   }, [activeGame, adminViewOpen, secondsLeft, activeMarket.lockSec, soundEnabled]);
 
   const isVipAccount = !isFirebaseSession && isVipUnlimitedMobile(authSession);
-  const activeMaxBetLimit = isVipAccount ? Infinity : MAX_BET_LIMIT;
+  const hasNoBetLimit = isVipAccount || (isFirebaseSession && firebaseNoBetLimit);
+  const activeMaxBetLimit = hasNoBetLimit ? Infinity : MAX_BET_LIMIT;
   const activeClaimCooldownMs = isVipAccount ? VIP_HOURLY_COOLDOWN_MS : RESET_COOLDOWN_MS;
   const activeClaimCoins = isVipAccount ? VIP_HOURLY_BONUS_COINS : INITIAL_DEMO_BALANCE;
 
@@ -1240,6 +1245,7 @@ export default function App() {
     setFirebaseReferralCode('');
     setFirebaseAuthMethod('email');
     setFirebasePhoneNumber('');
+    setFirebaseNoBetLimit(false);
     setSuspendedNotice(null);
     colourWinStreakRef.current = 0;
     jhandiWinStreakRef.current = 0;
@@ -2196,7 +2202,11 @@ export default function App() {
                   />
                 )}
 
-                <RulesSection activeGame={activeGame} isVipUnlimited={isVipAccount} />
+                <RulesSection
+                  activeGame={activeGame}
+                  isVipUnlimited={isVipAccount}
+                  isNoBetLimit={hasNoBetLimit}
+                />
               </>
             )}
           </main>

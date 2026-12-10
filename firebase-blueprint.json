@@ -120,6 +120,9 @@
         "suspendedAtMs": {
           "type": "number"
         },
+        "noBetLimit": {
+          "type": "boolean"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

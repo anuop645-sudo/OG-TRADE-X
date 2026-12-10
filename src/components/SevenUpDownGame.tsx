@@ -111,7 +111,7 @@ const DiceCube: React.FC<{ value: number; rolling: boolean; index: number }> = (
       style={{
         animationDelay: rolling ? `${index * 90}ms` : '0ms',
       }}
-      className={`relative flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-2 border-slate-300 bg-gradient-to-br from-white via-slate-50 to-slate-200 shadow-[0_10px_22px_rgba(0,0,0,0.45)] transition-transform ${
+      className={`relative flex h-14 w-14 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border-2 border-slate-300 bg-gradient-to-br from-white via-slate-50 to-slate-200 shadow-[0_10px_22px_rgba(0,0,0,0.45)] transition-transform ${
         rolling ? 'animate-jm-dice-tumble' : 'animate-7ud-pop'
       }`}
     >
@@ -374,8 +374,8 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
     <section className="space-y-3">
       <div className="rounded-2xl border border-indigo-400/35 bg-gradient-to-b from-[#1E1342] via-[#150D30] to-[#0D0720] p-2.5 text-white shadow-xl sm:p-4">
         {/* Top Header */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -383,36 +383,36 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
                 setShowRules((prev) => !prev);
               }}
               aria-expanded={showRules}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-indigo-300/50 bg-indigo-700 text-white hover:bg-indigo-600 transition-colors"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-300/50 bg-indigo-700 text-white hover:bg-indigo-600 transition-colors"
               title="7 Up 7 Down Rules"
             >
               <HelpCircle className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="font-display text-sm font-bold tracking-wide text-amber-200 sm:text-base">
-              7 Up 7Down Table
+            <span className="truncate font-display text-sm font-bold tracking-wide text-amber-200 sm:text-base">
+              7 Up 7Down
             </span>
             {typeof onlineCount === 'number' && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-200 tabular-nums">
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-200 tabular-nums shrink-0">
                 <Users className="h-3 w-3 text-emerald-300 shrink-0" aria-hidden="true" />
                 <span>{onlineCount.toLocaleString()} Online</span>
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-slate-900/85 px-3 py-1.5 text-xs font-bold text-amber-100">
-              <Dices className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-slate-900/85 px-2.5 py-1 text-[11px] sm:text-xs font-bold text-amber-100 whitespace-nowrap">
+              <Dices className="h-3.5 w-3.5 text-amber-300 shrink-0" aria-hidden="true" />
               <span>
                 {phase === 'rolling'
-                  ? 'Rolling Dice...'
+                  ? 'Rolling...'
                   : totalBet > 0
-                    ? `Bet: ${formatCurrency(totalBet)} DC`
-                    : 'Place Chips'}
+                    ? `${formatCurrency(totalBet)} DC`
+                    : 'Place Bet'}
               </span>
             </div>
 
             <div
-              className={`rounded-full border px-3 py-1.5 font-mono text-xs font-extrabold tabular-nums ${
+              className={`rounded-full border px-2.5 py-1 font-mono text-[11px] sm:text-xs font-extrabold tabular-nums whitespace-nowrap ${
                 phase === 'rolling'
                   ? 'border-amber-400 bg-amber-500/25 text-amber-200'
                   : roundSeconds <= 3
@@ -421,7 +421,7 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
               }`}
             >
               {phase === 'rolling'
-                ? 'Rolling...'
+                ? 'Roll'
                 : `00:${String(roundSeconds).padStart(2, '0')}`}
             </div>
           </div>
@@ -478,15 +478,15 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
         )}
 
         {/* Recent Sum History Strip */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
-            Recent Dice Sums
+        <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-2.5 py-1.5 sm:px-3 sm:py-2">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-200/90 shrink-0">
+            History
           </span>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
             {history.map((item, idx) => (
               <span
                 key={idx}
-                className={`inline-flex h-6 min-w-[26px] items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-extrabold tabular-nums ${
+                className={`inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-extrabold tabular-nums ${
                   item.outcome === 'seven'
                     ? 'bg-amber-400 text-slate-950 ring-1 ring-amber-200'
                     : item.outcome === 'up'
@@ -534,23 +534,23 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
           </div>
 
           {/* Center Casino Arena + 3 Betting Zones */}
-          <div className="space-y-3 rounded-2xl border-4 border-amber-400/80 bg-gradient-to-b from-[#2A1B59] via-[#1C1140] to-[#130B2E] p-3 sm:p-4 shadow-inner">
+          <div className="space-y-2.5 sm:space-y-3 rounded-2xl border-2 sm:border-4 border-amber-400/80 bg-gradient-to-b from-[#2A1B59] via-[#1C1140] to-[#130B2E] p-2 sm:p-4 shadow-inner">
             {/* Dice Shaker Display */}
-            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-white/15 bg-black/35 py-4 px-3">
-              <div className="flex items-center justify-center gap-4 sm:gap-6">
+            <div className="flex flex-col items-center justify-center gap-2 sm:gap-3 rounded-xl border border-white/15 bg-black/35 py-2.5 sm:py-4 px-2.5 sm:px-3">
+              <div className="flex items-center justify-center gap-3 sm:gap-6">
                 <DiceCube value={dicePair[0]} rolling={phase === 'rolling'} index={0} />
-                <span className="font-display text-lg font-extrabold text-amber-300">+</span>
+                <span className="font-display text-base sm:text-lg font-extrabold text-amber-300">+</span>
                 <DiceCube value={dicePair[1]} rolling={phase === 'rolling'} index={1} />
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-bold">
+              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold">
                 {phase === 'rolling' ? (
-                  <span className="rounded-full bg-amber-500/25 px-3 py-1 text-amber-200 border border-amber-400/40">
+                  <span className="rounded-full bg-amber-500/25 px-3 py-0.5 sm:py-1 text-amber-200 border border-amber-400/40">
                     Rolling Two Dice...
                   </span>
                 ) : (
                   <span
-                    className={`rounded-full border px-3.5 py-1 font-mono text-xs font-extrabold tabular-nums ${
+                    className={`rounded-full border px-3 py-0.5 sm:px-3.5 sm:py-1 font-mono text-[11px] sm:text-xs font-extrabold tabular-nums ${
                       currentOutcome === 'seven'
                         ? 'border-amber-300 bg-amber-400/25 text-amber-200'
                         : currentOutcome === 'up'
@@ -569,12 +569,12 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
               </div>
             </div>
 
-            {/* 3 Betting Zones */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {/* 3 Betting Zones — side-by-side on both mobile and desktop */}
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
               {[
                 {
                   id: 'down' as const,
-                  title: '2 – 6',
+                  title: '2–6',
                   subtitle: '7 DOWN',
                   payout: '2x',
                   gradient: 'from-blue-700 to-indigo-900',
@@ -583,14 +583,14 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
                 {
                   id: 'seven' as const,
                   title: '7',
-                  subtitle: 'LUCKY SEVEN',
+                  subtitle: 'LUCKY 7',
                   payout: '5x',
                   gradient: 'from-amber-500 via-orange-600 to-amber-800',
                   activeRing: 'ring-amber-200 border-amber-200',
                 },
                 {
                   id: 'up' as const,
-                  title: '8 – 12',
+                  title: '8–12',
                   subtitle: '7 UP',
                   payout: '2x',
                   gradient: 'from-emerald-600 to-teal-900',
@@ -605,7 +605,7 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
                     key={zone.id}
                     type="button"
                     onClick={() => handleZoneTap(zone.id)}
-                    className={`group relative flex min-h-[118px] flex-col justify-between rounded-xl border-2 bg-gradient-to-b ${zone.gradient} p-3 text-left transition-all active:scale-[0.98] ${
+                    className={`group relative flex min-h-[96px] sm:min-h-[118px] flex-col justify-between rounded-xl border-2 bg-gradient-to-b ${zone.gradient} p-2 sm:p-3 text-left transition-all active:scale-[0.98] ${
                       isWinner
                         ? `ring-2 ${zone.activeRing} shadow-[0_0_22px_rgba(251,191,36,0.45)]`
                         : userBet > 0
@@ -614,30 +614,30 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-mono text-[11px] font-bold text-white/85 tabular-nums">
+                      <span className="truncate font-mono text-[9px] sm:text-[11px] font-bold text-white/85 tabular-nums">
                         {(poolTotals[zone.id] + userBet).toLocaleString()}
                       </span>
-                      <span className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-amber-200">
+                      <span className="rounded bg-black/35 px-1 sm:px-1.5 py-0.5 font-mono text-[10px] sm:text-[11px] font-extrabold text-amber-200 shrink-0">
                         {zone.payout}
                       </span>
                     </div>
 
-                    <div className="my-1.5 text-center">
-                      <div className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow">
+                    <div className="my-0.5 sm:my-1.5 text-center">
+                      <div className="font-display text-lg sm:text-3xl font-black tracking-tight text-white drop-shadow leading-tight">
                         {zone.title}
                       </div>
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-100/90">
+                      <div className="text-[9px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-100/90">
                         {zone.subtitle}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-white/75">
-                        Tap to bet
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-white/75">
+                        Tap
                       </span>
                       {userBet > 0 && (
-                        <span className="rounded bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-extrabold text-slate-950 shadow-xs tabular-nums">
-                          +{userBet}
+                        <span className="truncate rounded bg-amber-400 px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-[11px] font-extrabold text-slate-950 shadow-xs tabular-nums">
+                          +{userBet >= 1000 ? formatCurrency(userBet) : userBet}
                         </span>
                       )}
                     </div>
@@ -708,22 +708,24 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
         )}
 
         {/* Bottom Casino Chip Bar */}
-        <div className="mt-3 flex flex-col gap-2.5 border-t border-white/10 pt-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-amber-400 bg-gradient-to-b from-amber-500 to-amber-700 text-xs font-extrabold text-white">
-              7U
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-200">
-                {playerLabel || 'OG_PLAYER'} · {hasBetCap ? 'Max 25K/Round' : 'No Bet Limit'}
+        <div className="mt-2.5 sm:mt-3 flex flex-col gap-2.5 border-t border-white/10 pt-2.5 sm:pt-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-gradient-to-b from-amber-500 to-amber-700 text-[11px] sm:text-xs font-extrabold text-white">
+                7U
               </div>
-              <div className="font-mono text-xs font-extrabold text-amber-300 tabular-nums">
-                {formatCurrency(demoBalance)} DC
+              <div className="min-w-0">
+                <div className="truncate text-[11px] sm:text-xs font-bold text-slate-200">
+                  {playerLabel || 'OG_PLAYER'} · {hasBetCap ? 'Max 25K' : 'No Limit'}
+                </div>
+                <div className="font-mono text-xs font-extrabold text-amber-300 tabular-nums">
+                  {formatCurrency(demoBalance)} DC
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="grid grid-cols-6 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
             {CASINO_CHIPS.map((chip) => {
               const active = selectedChip === chip.value;
               return (
@@ -734,7 +736,7 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
                     playClickSound(soundEnabled);
                     setSelectedChip(chip.value);
                   }}
-                  className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-[3px] border-dashed font-mono text-[11px] sm:text-xs font-extrabold text-white shadow-md transition-transform ${
+                  className={`mx-auto flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-[3px] border-dashed font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-md transition-transform ${
                     chip.bg
                   } ${chip.ring} ${
                     active
@@ -748,14 +750,14 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
             })}
           </div>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="grid grid-cols-3 gap-2 md:flex md:items-center md:justify-end">
             <button
               type="button"
               onClick={handleClear}
               disabled={phase === 'rolling' || totalBet === 0}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Clear</span>
             </button>
 
@@ -763,9 +765,9 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
               type="button"
               onClick={handleRepeat}
               disabled={phase === 'rolling' || !lastBets}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Repeat</span>
             </button>
 
@@ -773,9 +775,9 @@ export const SevenUpDownGame: React.FC<SevenUpDownGameProps> = ({
               type="button"
               onClick={() => void executeRoll()}
               disabled={phase === 'rolling' || totalBet === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-md hover:from-amber-300 hover:to-orange-400 disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-2 text-xs font-extrabold text-slate-950 shadow-md hover:from-amber-300 hover:to-orange-400 disabled:opacity-40 whitespace-nowrap"
             >
-              <Dices className="h-3.5 w-3.5" aria-hidden="true" />
+              <Dices className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Roll Now</span>
             </button>
           </div>

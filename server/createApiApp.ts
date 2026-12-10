@@ -819,6 +819,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
                 dragonTigerWinStreak: data.dragonTigerWinStreak || 0,
                 lastResetAtMs: typeof data.lastResetAtMs === 'number' ? data.lastResetAtMs : nowMs,
                 followBonusClaimed: Boolean(data.followBonusClaimed),
+                noBetLimit: Boolean(data.noBetLimit),
               },
             };
           }
@@ -906,6 +907,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
               dragonTigerWinStreak: newProfile.dragonTigerWinStreak,
               lastResetAtMs: newProfile.lastResetAtMs,
               followBonusClaimed: newProfile.followBonusClaimed,
+              noBetLimit: false,
             },
           };
         }),
@@ -1080,8 +1082,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       }
 
       const totalAmount = roundCurrency(stake * multiplier);
-      if (totalAmount < 1 || totalAmount > MAX_BET_LIMIT) {
-        throw new HttpError(400, `Order must be between 1 and ${MAX_BET_LIMIT} DC.`);
+      if (!Number.isFinite(totalAmount) || totalAmount < 1) {
+        throw new HttpError(400, 'Minimum order is 1 DC.');
       }
 
       const fee = roundCurrency(totalAmount * FEE_RATE);
@@ -1095,6 +1097,10 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
         const userData = userSnap.data()!;
         assertUserNotSuspended(userData);
+        const hasNoBetLimit = Boolean(userData.noBetLimit);
+        if (!hasNoBetLimit && totalAmount > MAX_BET_LIMIT) {
+          throw new HttpError(400, `Order must be between 1 and ${MAX_BET_LIMIT} DC.`);
+        }
         const balanceBefore = typeof userData.balance === 'number' ? userData.balance : 0;
 
         const pendingSnap = await tx.get(
@@ -1112,7 +1118,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
           if (typeof amt === 'number') existingRoundStake += amt;
         });
 
-        if (roundCurrency(existingRoundStake + totalAmount) > MAX_BET_LIMIT) {
+        if (!hasNoBetLimit && roundCurrency(existingRoundStake + totalAmount) > MAX_BET_LIMIT) {
           throw new HttpError(400, `Max bet limit is ${MAX_BET_LIMIT.toLocaleString()} DC per round.`);
         }
         if (totalAmount > balanceBefore) {
@@ -1477,8 +1483,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         betSum = roundCurrency(betSum + cleanBets[sym]);
       }
 
-      if (betSum < 1 || betSum > MAX_BET_LIMIT) {
-        throw new HttpError(400, `Total Jhandi Munda bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+      if (!Number.isFinite(betSum) || betSum < 1) {
+        throw new HttpError(400, 'Minimum Jhandi Munda bet is 1 DC.');
       }
 
       const safeJackpot = Array.isArray(jackpotSymbols)
@@ -1551,6 +1557,9 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
+        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
+          throw new HttpError(400, `Total Jhandi Munda bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+        }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
         if (betSum > balanceBefore) {
           throw new HttpError(400, 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.');
@@ -1673,8 +1682,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       if (!difficultyId || !(difficultyId in CHICKEN_DIFFICULTIES)) {
         throw new HttpError(400, 'Invalid difficulty.');
       }
-      if (typeof stake !== 'number' || !Number.isFinite(stake) || stake < 1 || stake > MAX_BET_LIMIT) {
-        throw new HttpError(400, `Bet must be between 1 and ${MAX_BET_LIMIT.toLocaleString()} DC.`);
+      if (typeof stake !== 'number' || !Number.isFinite(stake) || stake < 1) {
+        throw new HttpError(400, 'Minimum bet is 1 DC.');
       }
 
       const diff = CHICKEN_DIFFICULTIES[difficultyId];
@@ -1692,6 +1701,9 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
+        if (!Boolean(data.noBetLimit) && cleanStake > MAX_BET_LIMIT) {
+          throw new HttpError(400, `Bet must be between 1 and ${MAX_BET_LIMIT.toLocaleString()} DC.`);
+        }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
         if (cleanStake > balanceBefore) {
           throw new HttpError(400, 'Insufficient balance. Lower bet or wait for 24h Claim 10K.');
@@ -2055,8 +2067,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         betSum = roundCurrency(betSum + cleanBets[zone]);
       }
 
-      if (betSum < 1 || betSum > MAX_BET_LIMIT) {
-        throw new HttpError(400, `Total 7 Up 7 Down bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+      if (!Number.isFinite(betSum) || betSum < 1) {
+        throw new HttpError(400, 'Minimum 7 Up 7 Down bet is 1 DC.');
       }
 
       const diceA = randomInt(1, 7);
@@ -2080,6 +2092,9 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
+        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
+          throw new HttpError(400, `Total 7 Up 7 Down bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+        }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
         if (betSum > balanceBefore) {
           throw new HttpError(400, 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.');
@@ -2222,8 +2237,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         betSum = roundCurrency(betSum + cleanBets[zone]);
       }
 
-      if (betSum < 1 || betSum > MAX_BET_LIMIT) {
-        throw new HttpError(400, `Total Dragon Tiger bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+      if (!Number.isFinite(betSum) || betSum < 1) {
+        throw new HttpError(400, 'Minimum Dragon Tiger bet is 1 DC.');
       }
 
       const SUITS = ['spades', 'hearts', 'diamonds', 'clubs'] as const;
@@ -2267,6 +2282,9 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
+        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
+          throw new HttpError(400, `Total Dragon Tiger bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+        }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
         if (betSum > balanceBefore) {
           throw new HttpError(400, 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.');
@@ -2419,6 +2437,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
           suspended?: boolean;
           suspendedReason?: string;
           suspendedAtMs?: number;
+          noBetLimit?: boolean;
         }
       >();
 
@@ -2468,6 +2487,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
               ? d.suspendedReason.trim()
               : undefined,
           suspendedAtMs: typeof d.suspendedAtMs === 'number' ? d.suspendedAtMs : undefined,
+          noBetLimit: Boolean(d.noBetLimit),
         });
       });
 
@@ -2570,6 +2590,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
                         : undefined,
                     suspendedAtMs:
                       typeof data.suspendedAtMs === 'number' ? data.suspendedAtMs : undefined,
+                    noBetLimit: Boolean(data.noBetLimit),
                   };
                 }
 
@@ -2647,6 +2668,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
                   updatedAtMs: safeCreatedMs,
                   isAdmin: adminUids.has(authUser.uid),
                   suspended: Boolean(authUser.disabled),
+                  noBetLimit: false,
                 };
               });
               usersMap.set(authUser.uid, syncedDoc);
@@ -2673,6 +2695,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
                 updatedAtMs: safeCreatedMs,
                 isAdmin: adminUids.has(authUser.uid),
                 suspended: Boolean(authUser.disabled),
+                noBetLimit: false,
               });
             }
           }
@@ -3165,6 +3188,106 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         suspended,
         suspendedReason: suspended ? cleanReason : undefined,
         suspendedAtMs: suspended ? now : undefined,
+      });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  // Admin: Enable or disable No Bet Limit for a specific user ID
+  apiRouter.post('/admin/user-bet-limit', async (req, res) => {
+    try {
+      await requireAdmin(req);
+      assertDbCredentialsConfigured();
+
+      const { targetUid, noBetLimit } = req.body as {
+        targetUid?: string;
+        noBetLimit?: boolean;
+      };
+
+      if (!isValidDocId(targetUid)) {
+        throw new HttpError(400, 'Invalid target user UID.');
+      }
+      if (typeof noBetLimit !== 'boolean') {
+        throw new HttpError(400, 'noBetLimit flag must be true or false.');
+      }
+
+      const userRef = adminDb.collection('users').doc(targetUid);
+      const preSnap = await userRef.get();
+      let authUserRecord: Awaited<ReturnType<typeof adminAuth.getUser>> | null = null;
+      if (!preSnap.exists) {
+        try {
+          authUserRecord = await adminAuth.getUser(targetUid);
+        } catch {
+          throw new HttpError(404, 'Target user account was not found.');
+        }
+      }
+
+      const now = Date.now();
+      await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(userRef);
+        if (snap.exists) {
+          tx.update(userRef, {
+            noBetLimit,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          return;
+        }
+
+        if (!authUserRecord) {
+          throw new HttpError(404, 'Target user profile not found.');
+        }
+
+        const rawEmail = (authUserRecord.email || `${targetUid}@ogtrade.local`).slice(0, 254);
+        const verifiedMobile = extractVerifiedMobileInfo(
+          authUserRecord.email || '',
+          authUserRecord.phoneNumber || ''
+        );
+        const fallbackName =
+          verifiedMobile.authMethod === 'mobile'
+            ? `+91 ${verifiedMobile.mobile}`
+            : rawEmail.includes('@')
+              ? rawEmail.split('@')[0]
+              : 'OG Player';
+        const displayName =
+          (authUserRecord.displayName || fallbackName).trim().slice(0, 40) || 'OG Player';
+        const { publicUid, publicUidRef } = await reserveUniquePublicUidInTx(tx, targetUid);
+
+        tx.set(publicUidRef, {
+          publicUid,
+          uid: targetUid,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(userRef, {
+          uid: targetUid,
+          publicUid,
+          email: rawEmail,
+          ...(verifiedMobile.mobile ? { mobile: verifiedMobile.mobile } : {}),
+          ...(verifiedMobile.phoneNumber ? { phoneNumber: verifiedMobile.phoneNumber } : {}),
+          authMethod: verifiedMobile.authMethod,
+          photoURL: String(authUserRecord.photoURL || '').slice(0, 512),
+          displayName,
+          balance: INITIAL_BALANCE,
+          referralCode: generateReferralCode(targetUid),
+          referredBy: '',
+          referredByCode: '',
+          referralCount: 0,
+          referralBonusEarned: 0,
+          colourWinStreak: 0,
+          jhandiWinStreak: 0,
+          chickenWinStreak: 0,
+          lastResetAtMs: now,
+          followBonusClaimed: false,
+          noBetLimit,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      });
+
+      res.json({
+        ok: true,
+        uid: targetUid,
+        noBetLimit,
       });
     } catch (err) {
       handleRouteError(res, err);

@@ -261,7 +261,7 @@ export const GameSelectBar: React.FC<GameSelectBarProps> = ({
       <div
         role="tablist"
         aria-label="Game Modes"
-        className="relative mt-3 flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:pb-0"
+        className="relative mt-3 grid grid-cols-5 gap-1.5 sm:gap-4"
       >
         {GAME_TILES.map((game) => {
           const isActive = !adminViewOpen && activeGame === game.id;
@@ -275,10 +275,10 @@ export const GameSelectBar: React.FC<GameSelectBarProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onSelectGame(game.id)}
-              className="group flex min-w-[82px] flex-1 flex-col items-center gap-1.5 text-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-xl p-1"
+              className="group flex min-w-0 flex-col items-center gap-1 sm:gap-1.5 text-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-xl p-0.5 sm:p-1"
             >
               <span
-                className={`relative aspect-square w-full max-w-[80px] sm:max-w-[92px] overflow-hidden rounded-2xl border-2 transition-all duration-150 ${
+                className={`relative aspect-square w-full max-w-[56px] sm:max-w-[92px] overflow-hidden rounded-xl sm:rounded-2xl border-2 transition-all duration-150 ${
                   isActive
                     ? 'scale-[1.04] border-amber-300 ring-2 ring-amber-400/80 shadow-[0_8px_22px_rgba(251,191,36,0.4)]'
                     : 'border-amber-200/45 opacity-90 shadow-md group-hover:-translate-y-0.5 group-hover:border-amber-300/85 group-hover:opacity-100'
@@ -301,7 +301,7 @@ export const GameSelectBar: React.FC<GameSelectBarProps> = ({
                   <span
                     className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${game.fallbackBg}`}
                   >
-                    <FallbackIcon className="h-9 w-9 text-amber-200" aria-hidden="true" />
+                    <FallbackIcon className="h-7 w-7 sm:h-9 sm:w-9 text-amber-200" aria-hidden="true" />
                   </span>
                 )}
 
@@ -314,7 +314,7 @@ export const GameSelectBar: React.FC<GameSelectBarProps> = ({
                 {/* Corner Ribbon Badge matching screenshot style */}
                 {game.ribbon && (
                   <span
-                    className={`pointer-events-none absolute -left-5 top-1.5 w-16 -rotate-45 py-0.5 text-center text-[8px] font-black tracking-wider uppercase shadow-sm ${
+                    className={`pointer-events-none absolute -left-5 top-1 sm:top-1.5 w-16 -rotate-45 py-0.5 text-center text-[7px] sm:text-[8px] font-black tracking-wider uppercase shadow-sm ${
                       game.ribbon === 'HOT'
                         ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white'
                         : game.ribbon === 'JACKPOT'
@@ -328,7 +328,7 @@ export const GameSelectBar: React.FC<GameSelectBarProps> = ({
               </span>
 
               <span
-                className={`text-[11px] sm:text-xs font-bold tracking-tight whitespace-nowrap transition-colors ${
+                className={`w-full truncate text-[9.5px] sm:text-xs font-bold tracking-tight transition-colors ${
                   isActive
                     ? 'text-amber-300'
                     : 'text-amber-50/90 group-hover:text-white'

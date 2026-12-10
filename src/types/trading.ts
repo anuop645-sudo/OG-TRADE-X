@@ -81,6 +81,7 @@ export interface UserProfile {
   suspended?: boolean;
   suspendedReason?: string;
   suspendedAtMs?: number;
+  noBetLimit?: boolean;
 }
 
 export interface GameHistoryEntry {
@@ -152,6 +153,7 @@ export interface AdminUserSummary {
   suspended?: boolean;
   suspendedReason?: string;
   suspendedAtMs?: number;
+  noBetLimit?: boolean;
 }
 
 export interface AdminTransactionRecord {
