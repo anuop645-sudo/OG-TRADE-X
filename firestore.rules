@@ -80,6 +80,8 @@ service cloud.firestore {
           'colourWinStreak',
           'jhandiWinStreak',
           'chickenWinStreak',
+          'sevenUpWinStreak',
+          'dragonTigerWinStreak',
           'lastResetAtMs',
           'followBonusClaimed',
           'suspended',
@@ -116,6 +118,8 @@ service cloud.firestore {
         && data.colourWinStreak is int
         && data.jhandiWinStreak is int
         && (!('chickenWinStreak' in data) || data.chickenWinStreak is int)
+        && (!('sevenUpWinStreak' in data) || data.sevenUpWinStreak is int)
+        && (!('dragonTigerWinStreak' in data) || data.dragonTigerWinStreak is int)
         && (data.lastResetAtMs is int || data.lastResetAtMs is float)
         && data.followBonusClaimed is bool
         && (!('suspended' in data) || data.suspended is bool)
@@ -158,6 +162,11 @@ service cloud.firestore {
         && incoming().colourWinStreak == existing().colourWinStreak
         && incoming().jhandiWinStreak == existing().jhandiWinStreak
         && (!('chickenWinStreak' in existing()) || incoming().chickenWinStreak == existing().chickenWinStreak)
+        && (!('chickenWinStreak' in incoming()) || ('chickenWinStreak' in existing()))
+        && (!('sevenUpWinStreak' in existing()) || incoming().sevenUpWinStreak == existing().sevenUpWinStreak)
+        && (!('sevenUpWinStreak' in incoming()) || ('sevenUpWinStreak' in existing()))
+        && (!('dragonTigerWinStreak' in existing()) || incoming().dragonTigerWinStreak == existing().dragonTigerWinStreak)
+        && (!('dragonTigerWinStreak' in incoming()) || ('dragonTigerWinStreak' in existing()))
         && incoming().lastResetAtMs == existing().lastResetAtMs
         && incoming().followBonusClaimed == existing().followBonusClaimed
         && (!('suspended' in existing()) || ('suspended' in incoming() && incoming().suspended == existing().suspended))

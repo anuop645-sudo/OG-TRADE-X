@@ -1,3 +1,5 @@
+import type { GameId } from '../types/trading';
+
 let audioCtx: AudioContext | null = null;
 
 function getAudioContext(): AudioContext | null {
@@ -14,6 +16,13 @@ function getAudioContext(): AudioContext | null {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+export function unlockAudioContext(): void {
+  const ctx = getAudioContext();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
 }
 
 function playTone(
@@ -167,7 +176,6 @@ export function playSettleSound(enabled: boolean) {
 
 export function playChickenStartSound(enabled: boolean) {
   if (!enabled) return;
-  // Energetic arcade whistle + happy chicken cluck to start crossing
   playTone(523.25, 80, 'triangle', 0.05, 0);
   playTone(659.25, 80, 'triangle', 0.05, 75);
   playTone(783.99, 120, 'triangle', 0.06, 150);
@@ -176,21 +184,18 @@ export function playChickenStartSound(enabled: boolean) {
 
 export function playHopSound(enabled: boolean) {
   if (!enabled) return;
-  // Expressive chicken "bawk-pop!" hop
   playPitchSweep(360, 720, 65, 'triangle', 0.055, 0);
   playPitchSweep(690, 420, 70, 'triangle', 0.04, 55);
 }
 
 export function playBarrierSound(enabled: boolean) {
   if (!enabled) return;
-  // Safe barrier drop + multiplier chime
   playTone(587.33, 65, 'sine', 0.04, 50);
   playTone(880, 95, 'triangle', 0.045, 105);
 }
 
 export function playCarHornSound(enabled: boolean) {
   if (!enabled) return;
-  // Subtle highway car "beep-beep!"
   playTone(440, 75, 'sawtooth', 0.018, 0);
   playTone(554.37, 75, 'sawtooth', 0.016, 0);
   playTone(440, 95, 'sawtooth', 0.018, 115);
@@ -199,7 +204,6 @@ export function playCarHornSound(enabled: boolean) {
 
 export function playCrashSound(enabled: boolean) {
   if (!enabled) return;
-  // Tire screech + car horn + crash thud
   playNoiseBurst(170, 2200, 0.055, 0);
   playTone(349.23, 110, 'sawtooth', 0.04, 0);
   playTone(277.18, 110, 'sawtooth', 0.04, 0);
@@ -208,7 +212,6 @@ export function playCrashSound(enabled: boolean) {
 
 export function playChickenLaughSound(enabled: boolean) {
   if (!enabled) return;
-  // Comical "ha-ha-ha-bawk!" chicken cackle right after crash
   const cackles = [
     { start: 780, end: 560, d: 85, delay: 230 },
     { start: 840, end: 590, d: 85, delay: 335 },
@@ -222,7 +225,6 @@ export function playChickenLaughSound(enabled: boolean) {
 
 export function playChickenWinSound(enabled: boolean) {
   if (!enabled) return;
-  // Arcade coin cascade + cheerful cluck
   playTone(523.25, 100, 'triangle', 0.06, 0);
   playTone(659.25, 100, 'triangle', 0.06, 75);
   playTone(783.99, 110, 'triangle', 0.06, 150);
@@ -230,58 +232,56 @@ export function playChickenWinSound(enabled: boolean) {
   playTone(1318.5, 220, 'sine', 0.055, 310);
 }
 
-// Chicken Road 16-step arcade background groove (125 BPM, subtle non-fatiguing mix)
-const CHICKEN_BASS_NOTES = [
-  130.81, 0, 196.0, 0,
-  146.83, 0, 196.0, 0,
-  164.81, 0, 220.0, 0,
-  174.61, 0, 196.0, 0,
-];
+export const BG_MUSIC_SRC = '/assets/aistudio/YEDA_YUNG__Instrumental__8da44d28.m4a';
 
-const CHICKEN_LEAD_NOTES = [
-  523.25, 0, 659.25, 783.99,
-  0, 659.25, 587.33, 0,
-  523.25, 0, 587.33, 659.25,
-  783.99, 0, 659.25, 587.33,
-];
+let bgAudioElement: HTMLAudioElement | null = null;
+let bgAudioDesired = false;
 
-let chickenMusicTimer: ReturnType<typeof setInterval> | null = null;
-let chickenMusicStep = 0;
-
-export function startChickenRoadBgMusic(): void {
-  if (typeof window === 'undefined' || chickenMusicTimer !== null) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  chickenMusicTimer = setInterval(() => {
-    if (typeof document !== 'undefined' && document.hidden) return;
-    const activeCtx = getAudioContext();
-    if (!activeCtx || activeCtx.state !== 'running') return;
-
-    const step = chickenMusicStep % 16;
-    chickenMusicStep += 1;
-
-    const bass = CHICKEN_BASS_NOTES[step];
-    if (bass > 0) {
-      playTone(bass, 130, 'triangle', 0.022, 0);
-    }
-
-    const lead = CHICKEN_LEAD_NOTES[step];
-    if (lead > 0) {
-      playTone(lead, 115, 'sine', 0.019, 0);
-    }
-
-    if (step % 2 === 1) {
-      playNoiseBurst(28, 5200, 0.008, 0);
-    }
-  }, 150);
+function ensureBgAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  if (!bgAudioElement) {
+    bgAudioElement = new Audio(BG_MUSIC_SRC);
+    bgAudioElement.loop = true;
+    bgAudioElement.volume = 0.38;
+    bgAudioElement.preload = 'auto';
+  }
+  return bgAudioElement;
 }
 
-export function stopChickenRoadBgMusic(): void {
-  if (chickenMusicTimer !== null) {
-    clearInterval(chickenMusicTimer);
-    chickenMusicTimer = null;
+export function syncTrackBgMusic(shouldPlay: boolean): void {
+  bgAudioDesired = shouldPlay;
+  const audio = ensureBgAudio();
+  if (!audio) return;
+
+  if (!shouldPlay || (typeof document !== 'undefined' && document.hidden)) {
+    if (!audio.paused) {
+      audio.pause();
+    }
+    return;
+  }
+
+  if (audio.paused) {
+    audio.play().catch(() => {});
   }
 }
 
+export function resumeTrackBgMusicIfDesired(): void {
+  if (!bgAudioDesired) return;
+  syncTrackBgMusic(true);
+}
 
+export function startGameBgMusic(_game?: GameId): void {
+  syncTrackBgMusic(true);
+}
+
+export function stopGameBgMusic(_onlyIfGame?: GameId): void {
+  syncTrackBgMusic(false);
+}
+
+export function startChickenRoadBgMusic(): void {
+  syncTrackBgMusic(true);
+}
+
+export function stopChickenRoadBgMusic(): void {
+  syncTrackBgMusic(false);
+}

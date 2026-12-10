@@ -74,7 +74,7 @@ const DIFFICULTIES: DifficultyConfig[] = [
   },
 ];
 
-const QUICK_STAKES = [10, 50, 200, 500, 1000, 5000];
+const QUICK_STAKES = [10, 50, 200, 500, 1000, 5000, 25000];
 
 const CAR_THEMES = [
   { body: '#EF4444', roof: '#FCA5A5', trim: '#991B1B', label: 'Sports' },
@@ -138,6 +138,8 @@ export interface ChickenServerCashOutResult {
 interface ChickenRoadGameProps {
   demoBalance: number;
   soundEnabled: boolean;
+  musicEnabled?: boolean;
+  onToggleMusic?: () => void;
   onBalanceChange: (delta: number) => void;
   onShowRules?: () => void;
   resetKey: number;
@@ -383,6 +385,8 @@ function generateTraps(count: number, trapChance: number): boolean[] {
 export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: number }> = ({
   demoBalance,
   soundEnabled,
+  musicEnabled: musicEnabledProp,
+  onToggleMusic,
   onBalanceChange,
   onShowRules,
   resetKey,
@@ -404,7 +408,8 @@ export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: nu
   const [currentLane, setCurrentLane] = useState<number>(-1);
   const [hopTick, setHopTick] = useState<number>(0);
   const [showRulesDrawer, setShowRulesDrawer] = useState<boolean>(false);
-  const [musicEnabled, setMusicEnabled] = useState<boolean>(true);
+  const [localMusicEnabled, setLocalMusicEnabled] = useState<boolean>(true);
+  const musicEnabled = musicEnabledProp ?? localMusicEnabled;
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [winStreak, setWinStreak] = useState<number>(0);
   const [lastSummary, setLastSummary] = useState<{
@@ -460,8 +465,9 @@ export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: nu
     }
   }, [currentLane, phase, difficulty.multipliers.length]);
 
-  // Chicken Road arcade background music lifecycle
+  // Chicken Road standalone music lifecycle (only when global controller is not provided)
   useEffect(() => {
+    if (onToggleMusic) return;
     if (!soundEnabled || !musicEnabled) {
       stopChickenRoadBgMusic();
       return;
@@ -482,7 +488,7 @@ export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: nu
       window.removeEventListener('keydown', unlockAudio);
       stopChickenRoadBgMusic();
     };
-  }, [soundEnabled, musicEnabled]);
+  }, [onToggleMusic, soundEnabled, musicEnabled]);
 
   // Occasional subtle highway car horn while actively crossing
   useEffect(() => {
@@ -929,7 +935,11 @@ export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: nu
               type="button"
               onClick={() => {
                 playClickSound(soundEnabled);
-                setMusicEnabled((prev) => !prev);
+                if (onToggleMusic) {
+                  onToggleMusic();
+                } else {
+                  setLocalMusicEnabled((prev) => !prev);
+                }
               }}
               aria-pressed={soundEnabled && musicEnabled}
               title={
@@ -1409,7 +1419,7 @@ export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: nu
               </button>
             </div>
 
-            <div className="grid grid-cols-6 gap-1">
+            <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
               {QUICK_STAKES.map((amt) => (
                 <button
                   key={amt}

@@ -262,6 +262,56 @@
   will-change: transform, opacity;
 }
 
+@keyframes seven-up-pop {
+  0% {
+    opacity: 0.7;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dt-card-deal {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(3deg) scale(1.04);
+  }
+}
+
+@keyframes dt-card-flip {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.9) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-7ud-pop {
+  animation: seven-up-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-dt-card-deal {
+  animation: dt-card-deal 0.42s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-dt-card-flip {
+  animation: dt-card-flip 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-jm-cup-shake,
   .animate-jm-dice-tumble,
@@ -274,7 +324,10 @@
   .animate-cr-car-hit,
   .animate-cr-laugh,
   .animate-cr-haha-pop,
-  .animate-cr-barrier-drop {
+  .animate-cr-barrier-drop,
+  .animate-7ud-pop,
+  .animate-dt-card-deal,
+  .animate-dt-card-flip {
     animation: none;
   }
 }

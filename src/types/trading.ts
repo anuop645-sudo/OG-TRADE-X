@@ -1,3 +1,5 @@
+export type GameId = 'colour' | 'jhandi' | 'chicken' | '7updown' | 'dragontiger';
+
 export type MarketId = '30s' | '1m' | '3m' | '5m';
 
 export interface MarketConfig {
@@ -71,6 +73,9 @@ export interface UserProfile {
   referralBonusEarned: number;
   colourWinStreak: number;
   jhandiWinStreak: number;
+  chickenWinStreak?: number;
+  sevenUpWinStreak?: number;
+  dragonTigerWinStreak?: number;
   lastResetAtMs: number;
   followBonusClaimed: boolean;
   suspended?: boolean;
@@ -81,7 +86,7 @@ export interface UserProfile {
 export interface GameHistoryEntry {
   id: string;
   uid: string;
-  game: 'colour' | 'jhandi';
+  game: GameId;
   periodId: string;
   marketId: string;
   selection: string;
@@ -114,7 +119,7 @@ export interface WalletTransaction {
   id: string;
   uid: string;
   type: TransactionType;
-  game: 'colour' | 'jhandi' | 'chicken' | 'wallet' | 'referral';
+  game: GameId | 'wallet' | 'referral';
   amount: number;
   balanceBefore: number;
   balanceAfter: number;
@@ -137,6 +142,8 @@ export interface AdminUserSummary {
   colourWinStreak: number;
   jhandiWinStreak: number;
   chickenWinStreak?: number;
+  sevenUpWinStreak?: number;
+  dragonTigerWinStreak?: number;
   followBonusClaimed: boolean;
   lastResetAtMs: number;
   createdAtMs?: number;

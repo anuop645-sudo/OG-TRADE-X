@@ -1,5 +1,6 @@
 import React from 'react';
 import { Coins, ShieldCheck, Users } from 'lucide-react';
+import type { GameId } from '../types/trading';
 import { formatRemainingCooldown } from '../utils/tradingEngine';
 
 interface TopBarProps {
@@ -8,7 +9,7 @@ interface TopBarProps {
   claimAmountLabel?: string;
   claimCooldownLabel?: string;
   onlineCount: number;
-  onSelectGame: (game: 'colour' | 'jhandi' | 'chicken') => void;
+  onSelectGame: (game: GameId) => void;
   onNavigateRules: () => void;
   isAdmin?: boolean;
   isAdminView?: boolean;
@@ -31,8 +32,8 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-6 sm:px-6">
-        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+      <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <a
             href="#top"
             onClick={(e) => {
@@ -55,7 +56,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+          className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs xl:text-sm font-medium text-slate-600"
         >
           <a
             href="#colour-trade"
@@ -86,6 +87,26 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
           >
             Chicken Road
+          </a>
+          <a
+            href="#seven-up-down"
+            onClick={(e) => {
+              e.preventDefault();
+              onSelectGame('7updown');
+            }}
+            className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            7 Up 7Down
+          </a>
+          <a
+            href="#dragon-tiger"
+            onClick={(e) => {
+              e.preventDefault();
+              onSelectGame('dragontiger');
+            }}
+            className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Dragon Tiger
           </a>
           <a
             href="#rules"

@@ -44,6 +44,7 @@ const CASINO_CHIPS = [
   { value: 200, bg: 'bg-amber-500', ring: 'border-amber-200', label: '200' },
   { value: 1000, bg: 'bg-purple-600', ring: 'border-purple-200', label: '1000' },
   { value: 5000, bg: 'bg-orange-600', ring: 'border-orange-200', label: '5000' },
+  { value: 25000, bg: 'bg-rose-600', ring: 'border-rose-200', label: '25K' },
 ];
 
 const DEMO_PLAYERS_LEFT = [

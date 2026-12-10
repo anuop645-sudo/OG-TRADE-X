@@ -51,7 +51,7 @@ interface TradingDeskProps {
   maxBetLimit?: number;
 }
 
-const BASE_AMOUNTS = [1, 10, 100, 500, 1000];
+const BASE_AMOUNTS = [1, 10, 100, 500, 1000, 25000];
 const MULTIPLIERS = [1, 5, 10, 20, 50, 100];
 const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -489,7 +489,7 @@ export const TradingDesk: React.FC<TradingDeskProps> = ({
                 className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-base font-bold text-slate-900 tabular-nums focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600"
               />
 
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                 {BASE_AMOUNTS.map((amt) => (
                   <button
                     key={amt}
@@ -505,7 +505,7 @@ export const TradingDesk: React.FC<TradingDeskProps> = ({
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    {amt}
+                    {amt >= 1000 ? `${amt / 1000}K` : amt}
                   </button>
                 ))}
               </div>

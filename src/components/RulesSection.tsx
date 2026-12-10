@@ -1,4 +1,5 @@
 import React from 'react';
+import type { GameId } from '../types/trading';
 
 const COLOUR_PAYOUT_ROWS = [
   {
@@ -110,7 +111,7 @@ const JHANDI_SPECIAL_RULES = [
 ];
 
 interface RulesSectionProps {
-  activeGame: 'colour' | 'jhandi' | 'chicken';
+  activeGame: GameId;
   isVipUnlimited?: boolean;
 }
 
@@ -182,6 +183,94 @@ const CHICKEN_SPECIAL_RULES = [
   {
     label: '25K DC Max Bet Limit',
     detail: 'Ek crossing me maximum 25K DC tak hi bet lagayi ja sakti hai.',
+    color: 'text-blue-700',
+  },
+  {
+    label: 'Consecutive Win 9% / 50% Cut',
+    detail: 'Lagatar 2–5 wins par 9% cut aur 5 se zyada baar lagatar win hone par 50% cut lagta hai.',
+    color: 'text-amber-700',
+  },
+];
+
+const SEVEN_UP_PAYOUT_ROWS = [
+  {
+    zone: '2–6 (7 Down)',
+    condition: 'Sum of two dice is between 2 and 6',
+    payout: '2x',
+    accentClass: 'text-blue-700',
+  },
+  {
+    zone: '7 (Lucky Seven)',
+    condition: 'Sum of two dice equals 7',
+    payout: '5x',
+    accentClass: 'text-amber-700',
+  },
+  {
+    zone: '8–12 (7 Up)',
+    condition: 'Sum of two dice is between 8 and 12',
+    payout: '2x',
+    accentClass: 'text-emerald-700',
+  },
+];
+
+const SEVEN_UP_SPECIAL_RULES = [
+  {
+    label: '15s Auto Roll or Roll Now',
+    detail: 'Har 15 second me dice automatically roll hoti hai ya aap bet lagakar turant Roll Now kar sakte hain.',
+    color: 'text-indigo-700',
+  },
+  {
+    label: '30% Bet Deduction',
+    detail: 'Har bet par 30% cut lagta hai aur net 70% stake par payout calculate hota hai.',
+    color: 'text-rose-600',
+  },
+  {
+    label: '25K DC Max Bet Limit',
+    detail: 'Ek round me maximum 25K DC tak hi bet lagayi ja sakti hai.',
+    color: 'text-blue-700',
+  },
+  {
+    label: 'Consecutive Win 9% / 50% Cut',
+    detail: 'Lagatar 2–5 wins par 9% cut aur 5 se zyada baar lagatar win hone par 50% cut lagta hai.',
+    color: 'text-amber-700',
+  },
+];
+
+const DRAGON_TIGER_PAYOUT_ROWS = [
+  {
+    zone: 'Dragon',
+    condition: 'Dragon card rank > Tiger card rank (Ace=1, King=13)',
+    payout: '2x',
+    accentClass: 'text-sky-700',
+  },
+  {
+    zone: 'Tie',
+    condition: 'Dragon and Tiger cards have exact same rank',
+    payout: '9x',
+    accentClass: 'text-emerald-700',
+  },
+  {
+    zone: 'Tiger',
+    condition: 'Tiger card rank > Dragon card rank (Ace=1, King=13)',
+    payout: '2x',
+    accentClass: 'text-orange-700',
+  },
+];
+
+const DRAGON_TIGER_SPECIAL_RULES = [
+  {
+    label: 'Fast Single-Card Battle',
+    detail: 'Dragon aur Tiger dono ke liye 1-1 card deal hota hai; bada rank wala card jeet jata hai.',
+    color: 'text-rose-700',
+  },
+  {
+    label: '30% Bet Deduction',
+    detail: 'Har bet par 30% cut lagta hai aur net 70% stake par payout calculate hota hai.',
+    color: 'text-rose-600',
+  },
+  {
+    label: '25K DC Max Bet Limit',
+    detail: 'Ek round me maximum 25K DC tak hi bet lagayi ja sakti hai.',
     color: 'text-blue-700',
   },
   {
@@ -313,7 +402,7 @@ export const RulesSection: React.FC<RulesSectionProps> = ({
             ))}
           </div>
         </div>
-      ) : (
+      ) : activeGame === 'chicken' ? (
         <div id="chicken-rules">
           <div className="border-b border-slate-200 pb-3">
             <h2 className="font-display text-base font-bold text-slate-900">
@@ -353,6 +442,98 @@ export const RulesSection: React.FC<RulesSectionProps> = ({
 
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {CHICKEN_SPECIAL_RULES.map(formatVipRule).map((rule) => (
+              <div
+                key={rule.label}
+                className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5"
+              >
+                <div className={`text-xs font-bold ${rule.color}`}>{rule.label}</div>
+                <p className="mt-0.5 text-xs text-slate-600">{rule.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : activeGame === '7updown' ? (
+        <div id="seven-up-rules">
+          <div className="border-b border-slate-200 pb-3">
+            <h2 className="font-display text-base font-bold text-indigo-800">
+              7 Up 7Down Rules
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Predict whether the sum of two rolled dice will be 7 Down (2–6), Lucky 7, or 7 Up (8–12).
+            </p>
+          </div>
+
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500">
+                  <th className="py-2 font-medium">Zone</th>
+                  <th className="py-2 font-medium">Winning Dice Total</th>
+                  <th className="py-2 font-medium text-right">Multiplier</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {SEVEN_UP_PAYOUT_ROWS.map((row) => (
+                  <tr key={row.zone} className="hover:bg-slate-50">
+                    <td className={`py-2.5 font-bold ${row.accentClass}`}>{row.zone}</td>
+                    <td className="py-2.5 text-slate-600">{row.condition}</td>
+                    <td className={`py-2.5 text-right font-mono font-extrabold tabular-nums ${row.accentClass}`}>
+                      {row.payout}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {SEVEN_UP_SPECIAL_RULES.map(formatVipRule).map((rule) => (
+              <div
+                key={rule.label}
+                className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5"
+              >
+                <div className={`text-xs font-bold ${rule.color}`}>{rule.label}</div>
+                <p className="mt-0.5 text-xs text-slate-600">{rule.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div id="dragon-tiger-rules">
+          <div className="border-b border-slate-200 pb-3">
+            <h2 className="font-display text-base font-bold text-rose-800">
+              Dragon vs Tiger Rules
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Two cards are dealt—one to Dragon and one to Tiger. Bet on whichever side draws the higher card (A=1 lowest, K=13 highest) or Tie.
+            </p>
+          </div>
+
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500">
+                  <th className="py-2 font-medium">Side</th>
+                  <th className="py-2 font-medium">Winning Condition</th>
+                  <th className="py-2 font-medium text-right">Multiplier</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {DRAGON_TIGER_PAYOUT_ROWS.map((row) => (
+                  <tr key={row.zone} className="hover:bg-slate-50">
+                    <td className={`py-2.5 font-bold ${row.accentClass}`}>{row.zone}</td>
+                    <td className="py-2.5 text-slate-600">{row.condition}</td>
+                    <td className={`py-2.5 text-right font-mono font-extrabold tabular-nums ${row.accentClass}`}>
+                      {row.payout}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {DRAGON_TIGER_SPECIAL_RULES.map(formatVipRule).map((rule) => (
               <div
                 key={rule.label}
                 className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5"

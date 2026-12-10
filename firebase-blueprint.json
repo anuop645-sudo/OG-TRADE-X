@@ -98,6 +98,12 @@
         "chickenWinStreak": {
           "type": "number"
         },
+        "sevenUpWinStreak": {
+          "type": "number"
+        },
+        "dragonTigerWinStreak": {
+          "type": "number"
+        },
         "lastResetAtMs": {
           "type": "number"
         },
@@ -144,12 +150,12 @@
     },
     "GameHistoryEntry": {
       "title": "GameHistoryEntry",
-      "description": "Individual server-validated Colour Trade, Jhandi Munda, or Chicken Road round history for a user.",
+      "description": "Individual server-validated Colour Trade, Jhandi Munda, Chicken Road, 7 Up Down, or Dragon Tiger round history for a user.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "uid": { "type": "string", "maxLength": 128 },
-        "game": { "type": "string", "enum": ["colour", "jhandi", "chicken"] },
+        "game": { "type": "string", "enum": ["colour", "jhandi", "chicken", "7updown", "dragontiger"] },
         "periodId": { "type": "string", "maxLength": 64 },
         "marketId": { "type": "string", "maxLength": 32 },
         "selection": { "type": "string", "maxLength": 180 },
@@ -210,7 +216,7 @@
             "admin_debit"
           ]
         },
-        "game": { "type": "string", "enum": ["colour", "jhandi", "chicken", "wallet", "referral"] },
+        "game": { "type": "string", "enum": ["colour", "jhandi", "chicken", "7updown", "dragontiger", "wallet", "referral"] },
         "amount": { "type": "number" },
         "balanceBefore": { "type": "number" },
         "balanceAfter": { "type": "number" },

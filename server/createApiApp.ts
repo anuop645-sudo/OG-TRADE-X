@@ -815,6 +815,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
                 colourWinStreak: data.colourWinStreak || 0,
                 jhandiWinStreak: data.jhandiWinStreak || 0,
                 chickenWinStreak: data.chickenWinStreak || 0,
+                sevenUpWinStreak: data.sevenUpWinStreak || 0,
+                dragonTigerWinStreak: data.dragonTigerWinStreak || 0,
                 lastResetAtMs: typeof data.lastResetAtMs === 'number' ? data.lastResetAtMs : nowMs,
                 followBonusClaimed: Boolean(data.followBonusClaimed),
               },
@@ -849,6 +851,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
             colourWinStreak: 0,
             jhandiWinStreak: 0,
             chickenWinStreak: 0,
+            sevenUpWinStreak: 0,
+            dragonTigerWinStreak: 0,
             lastResetAtMs: nowMs,
             followBonusClaimed: false,
             createdAt: FieldValue.serverTimestamp(),
@@ -898,6 +902,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
               colourWinStreak: newProfile.colourWinStreak,
               jhandiWinStreak: newProfile.jhandiWinStreak,
               chickenWinStreak: newProfile.chickenWinStreak,
+              sevenUpWinStreak: newProfile.sevenUpWinStreak,
+              dragonTigerWinStreak: newProfile.dragonTigerWinStreak,
               lastResetAtMs: newProfile.lastResetAtMs,
               followBonusClaimed: newProfile.followBonusClaimed,
             },
@@ -2014,6 +2020,360 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       });
 
       res.json({ ok: true, ...result });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  // 7 Up 7 Down: Server-validated 2-dice roll & payout
+  apiRouter.post('/game/7updown/roll', async (req, res) => {
+    try {
+      const { decoded: caller } = await requireCaller(req);
+      assertDbCredentialsConfigured();
+      const { bets } = req.body as {
+        bets?: Record<string, unknown>;
+      };
+
+      if (!bets || typeof bets !== 'object' || Array.isArray(bets)) {
+        throw new HttpError(400, 'Invalid 7 Up 7 Down bets.');
+      }
+
+      const ZONES = ['down', 'seven', 'up'] as const;
+      const cleanBets: Record<(typeof ZONES)[number], number> = {
+        down: 0,
+        seven: 0,
+        up: 0,
+      };
+      let betSum = 0;
+
+      for (const zone of ZONES) {
+        const val = Number((bets as Record<string, unknown>)[zone] ?? 0);
+        if (!Number.isFinite(val) || val < 0) {
+          throw new HttpError(400, `Invalid stake for ${zone}.`);
+        }
+        cleanBets[zone] = roundCurrency(val);
+        betSum = roundCurrency(betSum + cleanBets[zone]);
+      }
+
+      if (betSum < 1 || betSum > MAX_BET_LIMIT) {
+        throw new HttpError(400, `Total 7 Up 7 Down bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+      }
+
+      const diceA = randomInt(1, 7);
+      const diceB = randomInt(1, 7);
+      const sum = diceA + diceB;
+      const outcome: 'down' | 'seven' | 'up' = sum <= 6 ? 'down' : sum === 7 ? 'seven' : 'up';
+      const outcomeMultiplier = outcome === 'seven' ? 5 : 2;
+      const netStake = roundCurrency(betSum * (1 - FEE_RATE));
+
+      let rawPayout = 0;
+      if (cleanBets[outcome] > 0) {
+        const winningNetStake = roundCurrency(cleanBets[outcome] * (1 - FEE_RATE));
+        rawPayout = roundCurrency(winningNetStake * outcomeMultiplier);
+      }
+
+      const userRef = adminDb.collection('users').doc(caller.uid);
+      const result = await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(userRef);
+        if (!snap.exists) {
+          throw new HttpError(404, 'User profile not found.');
+        }
+        const data = snap.data()!;
+        assertUserNotSuspended(data);
+        const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
+        if (betSum > balanceBefore) {
+          throw new HttpError(400, 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.');
+        }
+
+        const prevStreak = typeof data.sevenUpWinStreak === 'number' ? data.sevenUpWinStreak : 0;
+        let finalPayout = rawPayout;
+        let streakCutRate = 0;
+        let nextStreak = 0;
+        if (rawPayout > 0) {
+          nextStreak = prevStreak + 1;
+          streakCutRate = getWinStreakCutRate(nextStreak);
+          if (streakCutRate > 0) {
+            finalPayout = roundCurrency(rawPayout * (1 - streakCutRate));
+          }
+        }
+
+        const net = roundCurrency(finalPayout - betSum);
+        const afterBetBalance = roundCurrency(balanceBefore - betSum);
+        const balanceAfter = roundCurrency(afterBetBalance + finalPayout);
+        const now = Date.now();
+        const histId = makeTxId('7ud');
+        const betTxId = makeTxId('7udbet');
+        const selectionSummary = ZONES.filter((z) => cleanBets[z] > 0)
+          .map((z) => `${z}:${cleanBets[z]}`)
+          .join(', ')
+          .slice(0, 180);
+        const outcomeLabel = `Dice ${diceA}+${diceB}=${sum} (${outcome === 'seven' ? 'Lucky 7' : outcome === 'up' ? '7 Up' : '7 Down'})`;
+
+        tx.update(userRef, {
+          balance: balanceAfter,
+          sevenUpWinStreak: nextStreak,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        tx.set(userRef.collection('gameHistory').doc(histId), {
+          id: histId,
+          uid: caller.uid,
+          game: '7updown',
+          periodId: `7UD-${now}`,
+          marketId: '7updown',
+          selection: selectionSummary,
+          stake: betSum,
+          multiplier: outcomeMultiplier,
+          totalAmount: betSum,
+          fee: roundCurrency(betSum * FEE_RATE),
+          contractAmount: netStake,
+          status: finalPayout > 0 ? 'won' : 'lost',
+          outcomeNumber: sum,
+          outcomeLabel,
+          payout: finalPayout,
+          netProfit: net,
+          streakCutRate,
+          createdAtMs: now,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+
+        tx.set(userRef.collection('transactions').doc(betTxId), {
+          id: betTxId,
+          uid: caller.uid,
+          type: 'bet_debit',
+          game: '7updown',
+          amount: -betSum,
+          balanceBefore,
+          balanceAfter: afterBetBalance,
+          description: `7 Up 7 Down bet (${selectionSummary})`,
+          referenceId: histId,
+          timestamp: FieldValue.serverTimestamp(),
+          createdAtMs: now,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+
+        if (finalPayout > 0) {
+          const winTxId = makeTxId('7udwin');
+          tx.set(userRef.collection('transactions').doc(winTxId), {
+            id: winTxId,
+            uid: caller.uid,
+            type: 'game_win',
+            game: '7updown',
+            amount: finalPayout,
+            balanceBefore: afterBetBalance,
+            balanceAfter,
+            description: `7 Up 7 Down win (${outcomeLabel})`,
+            referenceId: histId,
+            timestamp: FieldValue.serverTimestamp(),
+            createdAtMs: now + 1,
+            createdAt: FieldValue.serverTimestamp(),
+          });
+        }
+
+        return {
+          ok: true as const,
+          diceA,
+          diceB,
+          sum,
+          outcome,
+          staked: betSum,
+          netStake,
+          payout: finalPayout,
+          net,
+          winStreak: nextStreak,
+          streakCutRate,
+          balance: balanceAfter,
+        };
+      });
+
+      res.json(result);
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  // Dragon vs Tiger: Server-validated 2-card battle & payout
+  apiRouter.post('/game/dragontiger/deal', async (req, res) => {
+    try {
+      const { decoded: caller } = await requireCaller(req);
+      assertDbCredentialsConfigured();
+      const { bets } = req.body as {
+        bets?: Record<string, unknown>;
+      };
+
+      if (!bets || typeof bets !== 'object' || Array.isArray(bets)) {
+        throw new HttpError(400, 'Invalid Dragon vs Tiger bets.');
+      }
+
+      const ZONES = ['dragon', 'tie', 'tiger'] as const;
+      const cleanBets: Record<(typeof ZONES)[number], number> = {
+        dragon: 0,
+        tie: 0,
+        tiger: 0,
+      };
+      let betSum = 0;
+
+      for (const zone of ZONES) {
+        const val = Number((bets as Record<string, unknown>)[zone] ?? 0);
+        if (!Number.isFinite(val) || val < 0) {
+          throw new HttpError(400, `Invalid stake for ${zone}.`);
+        }
+        cleanBets[zone] = roundCurrency(val);
+        betSum = roundCurrency(betSum + cleanBets[zone]);
+      }
+
+      if (betSum < 1 || betSum > MAX_BET_LIMIT) {
+        throw new HttpError(400, `Total Dragon Tiger bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
+      }
+
+      const SUITS = ['spades', 'hearts', 'diamonds', 'clubs'] as const;
+      const RANK_LABELS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      const idx1 = randomInt(0, 52);
+      let idx2 = randomInt(0, 51);
+      if (idx2 >= idx1) idx2 += 1;
+
+      const decodeCard = (idx: number) => {
+        const rank = (idx % 13) + 1;
+        const suit = SUITS[Math.floor(idx / 13)] ?? 'spades';
+        return {
+          rank,
+          label: RANK_LABELS[rank] || String(rank),
+          suit,
+        };
+      };
+
+      const dragonCard = decodeCard(idx1);
+      const tigerCard = decodeCard(idx2);
+      const outcome: 'dragon' | 'tie' | 'tiger' =
+        dragonCard.rank > tigerCard.rank
+          ? 'dragon'
+          : tigerCard.rank > dragonCard.rank
+            ? 'tiger'
+            : 'tie';
+      const outcomeMultiplier = outcome === 'tie' ? 9 : 2;
+      const netStake = roundCurrency(betSum * (1 - FEE_RATE));
+
+      let rawPayout = 0;
+      if (cleanBets[outcome] > 0) {
+        const winningNetStake = roundCurrency(cleanBets[outcome] * (1 - FEE_RATE));
+        rawPayout = roundCurrency(winningNetStake * outcomeMultiplier);
+      }
+
+      const userRef = adminDb.collection('users').doc(caller.uid);
+      const result = await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(userRef);
+        if (!snap.exists) {
+          throw new HttpError(404, 'User profile not found.');
+        }
+        const data = snap.data()!;
+        assertUserNotSuspended(data);
+        const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
+        if (betSum > balanceBefore) {
+          throw new HttpError(400, 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.');
+        }
+
+        const prevStreak =
+          typeof data.dragonTigerWinStreak === 'number' ? data.dragonTigerWinStreak : 0;
+        let finalPayout = rawPayout;
+        let streakCutRate = 0;
+        let nextStreak = 0;
+        if (rawPayout > 0) {
+          nextStreak = prevStreak + 1;
+          streakCutRate = getWinStreakCutRate(nextStreak);
+          if (streakCutRate > 0) {
+            finalPayout = roundCurrency(rawPayout * (1 - streakCutRate));
+          }
+        }
+
+        const net = roundCurrency(finalPayout - betSum);
+        const afterBetBalance = roundCurrency(balanceBefore - betSum);
+        const balanceAfter = roundCurrency(afterBetBalance + finalPayout);
+        const now = Date.now();
+        const histId = makeTxId('dt');
+        const betTxId = makeTxId('dtbet');
+        const selectionSummary = ZONES.filter((z) => cleanBets[z] > 0)
+          .map((z) => `${z}:${cleanBets[z]}`)
+          .join(', ')
+          .slice(0, 180);
+        const outcomeLabel = `Dragon ${dragonCard.label} vs Tiger ${tigerCard.label} (${outcome.toUpperCase()})`;
+
+        tx.update(userRef, {
+          balance: balanceAfter,
+          dragonTigerWinStreak: nextStreak,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        tx.set(userRef.collection('gameHistory').doc(histId), {
+          id: histId,
+          uid: caller.uid,
+          game: 'dragontiger',
+          periodId: `DT-${now}`,
+          marketId: 'dragontiger',
+          selection: selectionSummary,
+          stake: betSum,
+          multiplier: outcomeMultiplier,
+          totalAmount: betSum,
+          fee: roundCurrency(betSum * FEE_RATE),
+          contractAmount: netStake,
+          status: finalPayout > 0 ? 'won' : 'lost',
+          outcomeNumber: dragonCard.rank * 100 + tigerCard.rank,
+          outcomeLabel,
+          payout: finalPayout,
+          netProfit: net,
+          streakCutRate,
+          createdAtMs: now,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+
+        tx.set(userRef.collection('transactions').doc(betTxId), {
+          id: betTxId,
+          uid: caller.uid,
+          type: 'bet_debit',
+          game: 'dragontiger',
+          amount: -betSum,
+          balanceBefore,
+          balanceAfter: afterBetBalance,
+          description: `Dragon vs Tiger bet (${selectionSummary})`,
+          referenceId: histId,
+          timestamp: FieldValue.serverTimestamp(),
+          createdAtMs: now,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+
+        if (finalPayout > 0) {
+          const winTxId = makeTxId('dtwin');
+          tx.set(userRef.collection('transactions').doc(winTxId), {
+            id: winTxId,
+            uid: caller.uid,
+            type: 'game_win',
+            game: 'dragontiger',
+            amount: finalPayout,
+            balanceBefore: afterBetBalance,
+            balanceAfter,
+            description: `Dragon vs Tiger win (${outcomeLabel})`,
+            referenceId: histId,
+            timestamp: FieldValue.serverTimestamp(),
+            createdAtMs: now + 1,
+            createdAt: FieldValue.serverTimestamp(),
+          });
+        }
+
+        return {
+          ok: true as const,
+          dragonCard,
+          tigerCard,
+          outcome,
+          staked: betSum,
+          netStake,
+          payout: finalPayout,
+          net,
+          winStreak: nextStreak,
+          streakCutRate,
+          balance: balanceAfter,
+        };
+      });
+
+      res.json(result);
     } catch (err) {
       handleRouteError(res, err);
     }

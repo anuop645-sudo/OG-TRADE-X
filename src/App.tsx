@@ -19,19 +19,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   Copy,
-  Dices,
   Download,
   ExternalLink,
   Gift,
   KeyRound,
-  LogOut,
-  Palette,
-  Route,
   ShieldCheck,
   User,
-  Volume2,
-  VolumeX,
-  Wallet,
   X,
 } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
@@ -42,6 +35,13 @@ import {
   ChickenServerStartResult,
   ChickenServerStepResult,
 } from './components/ChickenRoadGame';
+import {
+  DragonTigerCard,
+  DragonTigerDealResult,
+  DragonTigerGame,
+  DragonTigerZoneId,
+} from './components/DragonTigerGame';
+import { GameSelectBar } from './components/GameSelectBar';
 import { GuestLogin } from './components/GuestLogin';
 import { HistoryLedger } from './components/HistoryLedger';
 import {
@@ -50,12 +50,17 @@ import {
   JhandiSymbolId,
 } from './components/JhandiMundaGame';
 import { RulesSection } from './components/RulesSection';
+import {
+  SevenUpDownGame,
+  SevenUpRollResult,
+  SevenUpZoneId,
+} from './components/SevenUpDownGame';
 import { TopBar } from './components/TopBar';
 import { TradingDesk } from './components/TradingDesk';
 import { OperationType, auth, buildFirestoreErrorInfo, db } from './firebase';
-import { useYouTubeBgMusic } from './hooks/useYouTubeBgMusic';
 import {
   DemoOrder,
+  GameId,
   MarketId,
   RoundResult,
   SelectionType,
@@ -84,6 +89,9 @@ import {
   playSettleSound,
   playTickSound,
   playWinSound,
+  resumeTrackBgMusicIfDesired,
+  syncTrackBgMusic,
+  unlockAudioContext,
 } from './utils/soundFx';
 import {
   FEE_RATE,
@@ -227,7 +235,7 @@ export default function App() {
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwSaving, setPwSaving] = useState<boolean>(false);
 
-  const [activeGame, setActiveGame] = useState<'colour' | 'jhandi' | 'chicken'>('colour');
+  const [activeGame, setActiveGame] = useState<GameId>('colour');
   const [activeMarketId, setActiveMarketId] = useState<MarketId>('1m');
   const [resultsByMarket, setResultsByMarket] = useState<Record<MarketId, RoundResult[]>>(
     buildInitialResults
@@ -235,6 +243,7 @@ export default function App() {
   const [runtimes, setRuntimes] = useState<Record<MarketId, MarketRuntime>>(buildInitialRuntimes);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [musicEnabled, setMusicEnabled] = useState<boolean>(true);
   const [lastBanner, setLastBanner] = useState<SettlementBanner | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState<number>(0);
@@ -245,11 +254,37 @@ export default function App() {
   const isFirebaseSession = Boolean(firebaseUser);
   const isAuthenticated = Boolean(firebaseUser || authSession);
 
-  const bgMusic = useYouTubeBgMusic({
-    videoId: 'aOysIaPMKvE',
-    active: isAuthenticated && !adminViewOpen && activeGame === 'jhandi',
-    soundEnabled,
-  });
+  // Unified YEDA YUNG instrumental background music across all 5 games
+  useEffect(() => {
+    const shouldPlayMusic =
+      isAuthenticated && !firebaseAuthBusy && !adminViewOpen && soundEnabled && musicEnabled;
+
+    syncTrackBgMusic(shouldPlayMusic);
+
+    if (!shouldPlayMusic) {
+      return;
+    }
+
+    const unlock = () => {
+      unlockAudioContext();
+      resumeTrackBgMusicIfDesired();
+    };
+
+    const handleVisibility = () => {
+      syncTrackBgMusic(!document.hidden && shouldPlayMusic);
+    };
+
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      syncTrackBgMusic(false);
+    };
+  }, [isAuthenticated, firebaseAuthBusy, adminViewOpen, soundEnabled, musicEnabled]);
 
   const firebaseUserRef = useRef<FirebaseUser | null>(firebaseUser);
   firebaseUserRef.current = firebaseUser;
@@ -266,7 +301,7 @@ export default function App() {
   const activeMarketRef = useRef<MarketId>(activeMarketId);
   activeMarketRef.current = activeMarketId;
 
-  const activeGameRef = useRef<'colour' | 'jhandi' | 'chicken'>(activeGame);
+  const activeGameRef = useRef<GameId>(activeGame);
   activeGameRef.current = activeGame;
 
   const runtimesRef = useRef<Record<MarketId, MarketRuntime>>(runtimes);
@@ -277,6 +312,8 @@ export default function App() {
   const lastTickSecRef = useRef<number>(-1);
   const colourWinStreakRef = useRef<number>(0);
   const jhandiWinStreakRef = useRef<number>(0);
+  const sevenUpWinStreakRef = useRef<number>(0);
+  const dragonTigerWinStreakRef = useRef<number>(0);
 
   const applyBootstrappedProfile = useCallback(
     (payload: {
@@ -328,6 +365,8 @@ export default function App() {
         );
         colourWinStreakRef.current = payload.profile.colourWinStreak || 0;
         jhandiWinStreakRef.current = payload.profile.jhandiWinStreak || 0;
+        sevenUpWinStreakRef.current = payload.profile.sevenUpWinStreak || 0;
+        dragonTigerWinStreakRef.current = payload.profile.dragonTigerWinStreak || 0;
         setProfileLoaded(true);
         setBackendAlert(null);
         setSuspendedNotice(null);
@@ -483,6 +522,12 @@ export default function App() {
         }
         if (typeof d.jhandiWinStreak === 'number') {
           jhandiWinStreakRef.current = d.jhandiWinStreak;
+        }
+        if (typeof d.sevenUpWinStreak === 'number') {
+          sevenUpWinStreakRef.current = d.sevenUpWinStreak;
+        }
+        if (typeof d.dragonTigerWinStreak === 'number') {
+          dragonTigerWinStreakRef.current = d.dragonTigerWinStreak;
         }
         setProfileLoaded(true);
       },
@@ -1020,12 +1065,13 @@ export default function App() {
     settleMarketRound(activeMarketId, activeRuntime.sequence);
   };
 
-  const handleSelectGame = (game: 'colour' | 'jhandi' | 'chicken') => {
+  const handleSelectGame = (game: GameId) => {
+    unlockAudioContext();
     playClickSound(soundEnabled);
     setAdminViewOpen(false);
     setActiveGame(game);
-    if (game === 'jhandi') {
-      bgMusic.playNow();
+    if (soundEnabled && musicEnabled) {
+      syncTrackBgMusic(true);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1158,6 +1204,8 @@ export default function App() {
     const guestWallet = loadGuestWallet();
     colourWinStreakRef.current = 0;
     jhandiWinStreakRef.current = 0;
+    sevenUpWinStreakRef.current = 0;
+    dragonTigerWinStreakRef.current = 0;
     setDemoBalance(guestWallet.balance);
     setOrders(guestWallet.orders);
     setLastResetAtMs(guestWallet.lastResetAtMs);
@@ -1193,6 +1241,10 @@ export default function App() {
     setFirebaseAuthMethod('email');
     setFirebasePhoneNumber('');
     setSuspendedNotice(null);
+    colourWinStreakRef.current = 0;
+    jhandiWinStreakRef.current = 0;
+    sevenUpWinStreakRef.current = 0;
+    dragonTigerWinStreakRef.current = 0;
     setActiveGame('colour');
     setOrders([]);
     setLastBanner(null);
@@ -1452,6 +1504,179 @@ export default function App() {
     []
   );
 
+  const handleSevenUpRoll = useCallback(
+    async (bets: Record<SevenUpZoneId, number>): Promise<SevenUpRollResult> => {
+      if (firebaseUserRef.current) {
+        try {
+          const res = await apiRequest<SevenUpRollResult & { balance: number }>(
+            '/api/game/7updown/roll',
+            {
+              method: 'POST',
+              body: { bets },
+            }
+          );
+          if (res.ok && typeof res.balance === 'number') {
+            setDemoBalance(res.balance);
+          }
+          if (res.ok && typeof res.winStreak === 'number') {
+            sevenUpWinStreakRef.current = res.winStreak;
+          }
+          return res;
+        } catch (err) {
+          return {
+            ok: false,
+            error:
+              err instanceof ApiError || err instanceof Error
+                ? err.message
+                : 'Failed to roll 7 Up 7 Down.',
+          };
+        }
+      }
+
+      const betSum = (bets.down || 0) + (bets.seven || 0) + (bets.up || 0);
+      if (betSum > demoBalanceRef.current) {
+        return {
+          ok: false,
+          error: 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.',
+        };
+      }
+
+      const diceA = 1 + Math.floor(Math.random() * 6);
+      const diceB = 1 + Math.floor(Math.random() * 6);
+      const sum = diceA + diceB;
+      const outcome: SevenUpZoneId = sum <= 6 ? 'down' : sum === 7 ? 'seven' : 'up';
+      const mult = outcome === 'seven' ? 5 : 2;
+      const netStake = roundCurrency(betSum * (1 - FEE_RATE));
+      const winningStake = bets[outcome] || 0;
+      const rawPayout =
+        winningStake > 0 ? roundCurrency(roundCurrency(winningStake * (1 - FEE_RATE)) * mult) : 0;
+
+      let finalPayout = rawPayout;
+      let streakCutRate = 0;
+      if (rawPayout > 0) {
+        sevenUpWinStreakRef.current += 1;
+        streakCutRate = getWinStreakCutRate(sevenUpWinStreakRef.current);
+        if (streakCutRate > 0) {
+          finalPayout = roundCurrency(rawPayout * (1 - streakCutRate));
+        }
+      } else {
+        sevenUpWinStreakRef.current = 0;
+      }
+
+      const net = roundCurrency(finalPayout - betSum);
+      setDemoBalance((prev) => roundCurrency(Math.max(0, prev + net)));
+
+      return {
+        ok: true,
+        diceA,
+        diceB,
+        sum,
+        outcome,
+        staked: betSum,
+        netStake,
+        payout: finalPayout,
+        net,
+        winStreak: sevenUpWinStreakRef.current,
+        streakCutRate,
+      };
+    },
+    []
+  );
+
+  const handleDragonTigerDeal = useCallback(
+    async (bets: Record<DragonTigerZoneId, number>): Promise<DragonTigerDealResult> => {
+      if (firebaseUserRef.current) {
+        try {
+          const res = await apiRequest<DragonTigerDealResult & { balance: number }>(
+            '/api/game/dragontiger/deal',
+            {
+              method: 'POST',
+              body: { bets },
+            }
+          );
+          if (res.ok && typeof res.balance === 'number') {
+            setDemoBalance(res.balance);
+          }
+          if (res.ok && typeof res.winStreak === 'number') {
+            dragonTigerWinStreakRef.current = res.winStreak;
+          }
+          return res;
+        } catch (err) {
+          return {
+            ok: false,
+            error:
+              err instanceof ApiError || err instanceof Error
+                ? err.message
+                : 'Failed to deal Dragon vs Tiger.',
+          };
+        }
+      }
+
+      const betSum = (bets.dragon || 0) + (bets.tie || 0) + (bets.tiger || 0);
+      if (betSum > demoBalanceRef.current) {
+        return {
+          ok: false,
+          error: 'Insufficient demo balance. Clear bets or wait for 24h Claim 10K.',
+        };
+      }
+
+      const SUITS: DragonTigerCard['suit'][] = ['spades', 'hearts', 'diamonds', 'clubs'];
+      const RANK_LABELS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      const idx1 = Math.floor(Math.random() * 52);
+      let idx2 = Math.floor(Math.random() * 51);
+      if (idx2 >= idx1) idx2 += 1;
+
+      const decode = (idx: number): DragonTigerCard => {
+        const rank = (idx % 13) + 1;
+        const suit = SUITS[Math.floor(idx / 13)] ?? 'spades';
+        return { rank, label: RANK_LABELS[rank] || String(rank), suit };
+      };
+
+      const dragonCard = decode(idx1);
+      const tigerCard = decode(idx2);
+      const outcome: DragonTigerZoneId =
+        dragonCard.rank > tigerCard.rank
+          ? 'dragon'
+          : tigerCard.rank > dragonCard.rank
+            ? 'tiger'
+            : 'tie';
+      const mult = outcome === 'tie' ? 9 : 2;
+      const netStake = roundCurrency(betSum * (1 - FEE_RATE));
+      const winningStake = bets[outcome] || 0;
+      const rawPayout =
+        winningStake > 0 ? roundCurrency(roundCurrency(winningStake * (1 - FEE_RATE)) * mult) : 0;
+
+      let finalPayout = rawPayout;
+      let streakCutRate = 0;
+      if (rawPayout > 0) {
+        dragonTigerWinStreakRef.current += 1;
+        streakCutRate = getWinStreakCutRate(dragonTigerWinStreakRef.current);
+        if (streakCutRate > 0) {
+          finalPayout = roundCurrency(rawPayout * (1 - streakCutRate));
+        }
+      } else {
+        dragonTigerWinStreakRef.current = 0;
+      }
+
+      const net = roundCurrency(finalPayout - betSum);
+      setDemoBalance((prev) => roundCurrency(Math.max(0, prev + net)));
+
+      return {
+        ok: true,
+        dragonCard,
+        tigerCard,
+        outcome,
+        staked: betSum,
+        netStake,
+        payout: finalPayout,
+        net,
+        winStreak: dragonTigerWinStreakRef.current,
+        streakCutRate,
+      };
+    },
+    []
+  );
+
   const firebaseMobileDisplay = extractMobileDisplayFromAuth(
     firebaseUser?.email,
     firebasePhoneNumber
@@ -1492,12 +1717,6 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen bg-[#F4F7FB] text-slate-900">
-      {/* Persistent offscreen YouTube player for instant Jhandi Munda background music */}
-      <div
-        ref={bgMusic.containerRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed -left-[9999px] top-0 h-[200px] w-[200px] opacity-0"
-      />
       {!isAuthenticated || firebaseAuthBusy ? (
         <GuestLogin
           onMobileLogin={handleMobileLogin}
@@ -1784,167 +2003,59 @@ export default function App() {
               </div>
             )}
 
-            {/* Shared Game Switcher + Wallet + Sound Bar */}
-            <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-3.5">
-              <div
-                role="tablist"
-                aria-label="Game Modes"
-                className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!adminViewOpen && activeGame === 'colour'}
-                  onClick={() => handleSelectGame('colour')}
-                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                    !adminViewOpen && activeGame === 'colour'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <Palette className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Colour Trade</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!adminViewOpen && activeGame === 'jhandi'}
-                  onClick={() => handleSelectGame('jhandi')}
-                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                    !adminViewOpen && activeGame === 'jhandi'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <Dices className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Jhandi Munda</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!adminViewOpen && activeGame === 'chicken'}
-                  onClick={() => handleSelectGame('chicken')}
-                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                    !adminViewOpen && activeGame === 'chicken'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <Route className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Chicken Road</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClickSound(soundEnabled);
-                    setProfileModalOpen(true);
-                  }}
-                  title={
-                    firebasePublicUid
-                      ? `${playerLabel} · UID: ${firebasePublicUid} (Click for Profile)`
-                      : `${playerLabel} (Click for Profile)`
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 max-w-[260px] hover:border-slate-300 hover:bg-slate-100 transition-colors"
-                >
-                  <User className="h-3.5 w-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                  <span
-                    className={`truncate ${
-                      isFirebaseMobileAccount || (!isFirebaseSession && authSession?.mode === 'mobile')
-                        ? 'font-mono tabular-nums'
-                        : ''
-                    }`}
-                  >
-                    {playerLabel}
-                  </span>
-                  {isFirebaseSession && firebasePublicUid && (
-                    <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-800 tabular-nums shrink-0">
-                      ID: {firebasePublicUid}
-                    </span>
-                  )}
-                </button>
-
-                {canAccessAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClickSound(soundEnabled);
-                      setAdminViewOpen((prev) => !prev);
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                      adminViewOpen
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                    }`}
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{adminViewOpen ? 'Admin Panel' : 'Open Admin'}</span>
-                  </button>
-                )}
-
-                <div
-                  className="flex items-center gap-2 rounded-lg border border-emerald-400/70 bg-gradient-to-r from-emerald-600 via-teal-600 to-blue-600 px-3 py-1.5 text-white shadow-sm"
-                  title={`${demoBalance.toLocaleString('en-US', { maximumFractionDigits: 2 })} DC`}
-                >
-                  <Wallet className="h-4 w-4 text-amber-300 shrink-0" aria-hidden="true" />
-                  <span className="font-mono text-sm font-extrabold text-white tabular-nums">
-                    {isFirebaseSession && !profileLoaded ? '...' : formatCurrency(demoBalance)}
-                  </span>
-                  <span className="rounded bg-amber-300/25 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200">
-                    DC
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !soundEnabled;
-                    setSoundEnabled(next);
-                    if (next) playClickSound(true);
-                  }}
-                  aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0"
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="h-4 w-4 text-blue-600" aria-hidden="true" />
-                  ) : (
-                    <VolumeX className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  )}
-                  <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
-                </button>
-
-                {canChangeMobilePassword && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClickSound(soundEnabled);
-                      setCurrentPw('');
-                      setNewPw('');
-                      setConfirmPw('');
-                      setPwError(null);
-                      setChangePwOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0"
-                  >
-                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Change Password</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Logout</span>
-                </button>
-              </div>
-            </div>
+            <GameSelectBar
+              activeGame={activeGame}
+              adminViewOpen={adminViewOpen}
+              onSelectGame={handleSelectGame}
+              playerLabel={playerLabel}
+              isFirebaseSession={isFirebaseSession}
+              firebasePublicUid={firebasePublicUid}
+              isMobileAccount={
+                isFirebaseMobileAccount ||
+                (!isFirebaseSession && authSession?.mode === 'mobile')
+              }
+              profileLoaded={profileLoaded}
+              demoBalance={demoBalance}
+              soundEnabled={soundEnabled}
+              onToggleSound={() => {
+                unlockAudioContext();
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) {
+                  playClickSound(true);
+                  if (musicEnabled) syncTrackBgMusic(true);
+                } else {
+                  syncTrackBgMusic(false);
+                }
+              }}
+              musicEnabled={musicEnabled}
+              onToggleMusic={() => {
+                unlockAudioContext();
+                playClickSound(soundEnabled);
+                const next = !musicEnabled;
+                setMusicEnabled(next);
+                syncTrackBgMusic(next && soundEnabled);
+              }}
+              onOpenProfile={() => {
+                playClickSound(soundEnabled);
+                setProfileModalOpen(true);
+              }}
+              canAccessAdmin={canAccessAdmin}
+              onToggleAdmin={() => {
+                playClickSound(soundEnabled);
+                setAdminViewOpen((prev) => !prev);
+              }}
+              canChangePassword={canChangeMobilePassword}
+              onOpenChangePassword={() => {
+                playClickSound(soundEnabled);
+                setCurrentPw('');
+                setNewPw('');
+                setConfirmPw('');
+                setPwError(null);
+                setChangePwOpen(true);
+              }}
+              onLogout={() => void handleLogout()}
+            />
 
             {canAccessAdmin && adminViewOpen && firebaseUser ? (
               <AdminPanel
@@ -2042,10 +2153,15 @@ export default function App() {
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
                   />
-                ) : (
+                ) : activeGame === 'chicken' ? (
                   <ChickenRoadGame
                     demoBalance={demoBalance}
                     soundEnabled={soundEnabled}
+                    musicEnabled={musicEnabled}
+                    onToggleMusic={() => {
+                      unlockAudioContext();
+                      setMusicEnabled((prev) => !prev);
+                    }}
                     onBalanceChange={handleChickenBalanceChange}
                     onShowRules={() => handleNavigate('rules')}
                     resetKey={resetKey}
@@ -2056,6 +2172,28 @@ export default function App() {
                     onServerStep={isFirebaseSession ? handleChickenServerStep : undefined}
                     onServerCashOut={isFirebaseSession ? handleChickenServerCashOut : undefined}
                   />
+                ) : activeGame === '7updown' ? (
+                  <SevenUpDownGame
+                    demoBalance={demoBalance}
+                    soundEnabled={soundEnabled}
+                    onRollRound={handleSevenUpRoll}
+                    onShowRules={() => handleNavigate('rules')}
+                    resetKey={resetKey}
+                    playerLabel={playerLabel}
+                    onlineCount={onlineCount}
+                    maxBetLimit={activeMaxBetLimit}
+                  />
+                ) : (
+                  <DragonTigerGame
+                    demoBalance={demoBalance}
+                    soundEnabled={soundEnabled}
+                    onDealRound={handleDragonTigerDeal}
+                    onShowRules={() => handleNavigate('rules')}
+                    resetKey={resetKey}
+                    playerLabel={playerLabel}
+                    onlineCount={onlineCount}
+                    maxBetLimit={activeMaxBetLimit}
+                  />
                 )}
 
                 <RulesSection activeGame={activeGame} isVipUnlimited={isVipAccount} />
@@ -2065,7 +2203,9 @@ export default function App() {
 
           <footer className="border-t border-slate-200 bg-white py-5 text-xs text-slate-500">
             <div className="mx-auto flex max-w-[1160px] flex-col items-center justify-between gap-2.5 px-4 sm:flex-row sm:px-6">
-              <span>OG TRADE · Demo Colour Trading, Jhandi Munda &amp; Chicken Road</span>
+              <span>
+                OG TRADE · Colour Trading, Jhandi Munda, Chicken Road, 7 Up 7Down &amp; Dragon vs Tiger
+              </span>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <span>10K Virtual DC Coins · No Real Money</span>
                 <a
