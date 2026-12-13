@@ -28,7 +28,7 @@ import type {
   WalletTransaction,
 } from '../types/trading';
 import { ApiError, apiRequest } from '../utils/apiClient';
-import { formatCurrency } from '../utils/tradingEngine';
+import { MAX_WALLET_BALANCE, formatCurrency } from '../utils/tradingEngine';
 
 interface AdminPanelProps {
   adminUid: string;
@@ -39,7 +39,7 @@ interface AdminPanelProps {
   onToast?: (msg: string) => void;
 }
 
-const QUICK_AMOUNTS = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 10_000_000_000];
+const QUICK_AMOUNTS = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 5_000_000_000];
 const QUICK_REASONS = [
   'Bonus Reward',
   'Event Prize Credit',
@@ -401,6 +401,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (operation === 'deduct' && previewBalance < 0) {
       setAdjustError(
         `Cannot deduct ${formatCurrency(parsedAmount)} DC — user balance is ${formatCurrency(selectedUser.balance)} DC.`
+      );
+      return;
+    }
+    if (operation === 'add' && previewBalance > MAX_WALLET_BALANCE) {
+      setAdjustError(
+        `Max wallet limit is 1000Cr DC — user already has ${formatCurrency(selectedUser.balance)} DC.`
       );
       return;
     }
@@ -987,12 +993,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {/* Amount Input + Quick Chips */}
               <div>
                 <label htmlFor="admin-coin-amount" className="block text-xs font-semibold text-slate-700">
-                  Coin Amount (DC)
+                  Coin Amount (DC · Max Wallet 1000Cr)
                 </label>
                 <input
                   id="admin-coin-amount"
                   type="number"
                   min={1}
+                  max={MAX_WALLET_BALANCE}
                   step="any"
                   value={amountInput}
                   onChange={(e) => {
@@ -1068,10 +1075,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <span className="font-semibold text-slate-600">New Balance Preview:</span>
                 <span
                   className={`font-mono font-extrabold tabular-nums ${
-                    previewBalance < 0 ? 'text-rose-600' : 'text-emerald-800'
+                    previewBalance < 0 || (operation === 'add' && previewBalance > MAX_WALLET_BALANCE)
+                      ? 'text-rose-600'
+                      : 'text-emerald-800'
                   }`}
                 >
                   {formatCurrency(previewBalance)} DC
+                  {operation === 'add' && previewBalance > MAX_WALLET_BALANCE
+                    ? ' (Exceeds 1000Cr limit)'
+                    : ''}
                 </span>
               </div>
 

@@ -75,7 +75,6 @@ const DIFFICULTIES: DifficultyConfig[] = [
 ];
 
 const QUICK_STAKES = [10, 50, 200, 500, 1000, 5000, 25000];
-const ADMIN_EXTRA_STAKES = [1_000_000_000];
 
 const CAR_THEMES = [
   { body: '#EF4444', roof: '#FCA5A5', trim: '#991B1B', label: 'Sports' },
@@ -383,9 +382,7 @@ function generateTraps(count: number, trapChance: number): boolean[] {
   return traps;
 }
 
-export const ChickenRoadGame: React.FC<
-  ChickenRoadGameProps & { maxBetLimit?: number; isAdmin?: boolean }
-> = ({
+export const ChickenRoadGame: React.FC<ChickenRoadGameProps & { maxBetLimit?: number }> = ({
   demoBalance,
   soundEnabled,
   musicEnabled: musicEnabledProp,
@@ -396,13 +393,11 @@ export const ChickenRoadGame: React.FC<
   playerLabel,
   onlineCount,
   maxBetLimit = MAX_BET_LIMIT,
-  isAdmin = false,
   onServerStart,
   onServerStep,
   onServerCashOut,
 }) => {
   const hasBetCap = Number.isFinite(maxBetLimit);
-  const quickStakes = isAdmin ? [...QUICK_STAKES, ...ADMIN_EXTRA_STAKES] : QUICK_STAKES;
   const [difficultyId, setDifficultyId] = useState<ChickenDifficultyId>('medium');
   const [stakeInput, setStakeInput] = useState<string>('100');
   const [phase, setPhase] = useState<'idle' | 'running' | 'cashed_out' | 'crashed'>('idle');
@@ -1424,12 +1419,8 @@ export const ChickenRoadGame: React.FC<
               </button>
             </div>
 
-            <div
-              className={`grid grid-cols-4 gap-1 ${
-                isAdmin ? 'sm:grid-cols-8' : 'sm:grid-cols-7'
-              }`}
-            >
-              {quickStakes.map((amt) => (
+            <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
+              {QUICK_STAKES.map((amt) => (
                 <button
                   key={amt}
                   type="button"
@@ -1438,9 +1429,7 @@ export const ChickenRoadGame: React.FC<
                   className={`min-h-[34px] rounded-md border px-1 py-1 font-mono text-[11px] font-bold tabular-nums transition-colors disabled:opacity-50 ${
                     parsedStake === amt
                       ? 'border-amber-400 bg-amber-400 text-slate-950'
-                      : amt >= 10_000_000
-                        ? 'border-indigo-400/60 bg-indigo-950/90 text-amber-300 hover:bg-indigo-900'
-                        : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-700'
+                      : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-700'
                   }`}
                 >
                   {formatCurrency(amt)}

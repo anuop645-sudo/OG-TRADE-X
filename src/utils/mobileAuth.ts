@@ -1,5 +1,5 @@
 import type { DemoOrder } from '../types/trading';
-import { INITIAL_DEMO_BALANCE } from './tradingEngine';
+import { INITIAL_DEMO_BALANCE, clampWalletBalance } from './tradingEngine';
 
 const MOBILE_ACCOUNTS_KEY = 'og_trade_mobile_accounts_v1';
 const ACTIVE_SESSION_KEY = 'og_trade_active_session_v1';
@@ -77,7 +77,7 @@ export function loadMobileAccounts(): Record<string, StoredAccountWallet> {
         passwordHash: typeof entry.passwordHash === 'string' ? entry.passwordHash : '',
         balance:
           typeof entry.balance === 'number' && Number.isFinite(entry.balance)
-            ? entry.balance
+            ? clampWalletBalance(entry.balance)
             : INITIAL_DEMO_BALANCE,
         orders: Array.isArray(entry.orders) ? (entry.orders as DemoOrder[]) : [],
         lastResetAtMs:
@@ -108,7 +108,7 @@ export function saveMobileWallet(
     const existing = accounts[mobile];
     accounts[mobile] = {
       passwordHash: wallet.passwordHash ?? existing?.passwordHash ?? '',
-      balance: wallet.balance,
+      balance: clampWalletBalance(wallet.balance),
       orders: wallet.orders.slice(0, 100),
       lastResetAtMs: wallet.lastResetAtMs,
       followBonusClaimed: wallet.followBonusClaimed,
@@ -134,14 +134,16 @@ export function applyVipHourlyDropIfEligible(
   if (now - lastDrop < VIP_HOURLY_COOLDOWN_MS) {
     return { wallet, vipDropAdded: 0 };
   }
+  const nextBalance = clampWalletBalance(wallet.balance + VIP_HOURLY_BONUS_COINS);
+  const actualAdded = Math.max(0, nextBalance - wallet.balance);
   const updated: StoredAccountWallet = {
     ...wallet,
-    balance: wallet.balance + VIP_HOURLY_BONUS_COINS,
+    balance: nextBalance,
     lastResetAtMs: now,
     lastVipDropAtMs: now,
   };
   saveMobileWallet(mobile, updated);
-  return { wallet: updated, vipDropAdded: VIP_HOURLY_BONUS_COINS };
+  return { wallet: updated, vipDropAdded: actualAdded };
 }
 
 export async function loginOrRegisterMobileAccount(
@@ -178,10 +180,11 @@ export async function loginOrRegisterMobileAccount(
       updated = { ...updated, passwordHash };
     }
     if (isSpecialRahul && !existing.specialRahulBonusClaimed) {
-      bonusAdded += SPECIAL_RAHUL_BONUS_COINS;
+      const nextBal = clampWalletBalance(updated.balance + SPECIAL_RAHUL_BONUS_COINS);
+      bonusAdded += Math.max(0, nextBal - updated.balance);
       updated = {
         ...updated,
-        balance: updated.balance + SPECIAL_RAHUL_BONUS_COINS,
+        balance: nextBal,
         specialRahulBonusClaimed: true,
       };
     }
@@ -202,7 +205,7 @@ export async function loginOrRegisterMobileAccount(
   const bonusAdded = rahulBonus + vipBonus;
   const fresh: StoredAccountWallet = {
     passwordHash,
-    balance: INITIAL_DEMO_BALANCE + bonusAdded,
+    balance: clampWalletBalance(INITIAL_DEMO_BALANCE + bonusAdded),
     orders: [],
     lastResetAtMs: now,
     followBonusClaimed: false,
@@ -239,8 +242,8 @@ export async function changeMobileAccountPassword(
   const nextHash = await hashSixDigitPassword(mobile, newPassword);
   const grantsBonus =
     newPassword === SPECIAL_RAHUL_PASSWORD && !existing.specialRahulBonusClaimed;
-  const bonusAdded = grantsBonus ? SPECIAL_RAHUL_BONUS_COINS : 0;
-  const newBalance = existing.balance + bonusAdded;
+  const newBalance = clampWalletBalance(existing.balance + (grantsBonus ? SPECIAL_RAHUL_BONUS_COINS : 0));
+  const bonusAdded = Math.max(0, newBalance - existing.balance);
 
   saveMobileWallet(mobile, {
     ...existing,
@@ -264,7 +267,7 @@ export function loadGuestWallet(): StoredGuestWallet {
               : 'Guest Player',
           balance:
             typeof parsed.balance === 'number' && Number.isFinite(parsed.balance)
-              ? parsed.balance
+              ? clampWalletBalance(parsed.balance)
               : INITIAL_DEMO_BALANCE,
           orders: Array.isArray(parsed.orders) ? (parsed.orders as DemoOrder[]) : [],
           lastResetAtMs:
@@ -294,6 +297,7 @@ export function saveGuestWallet(wallet: StoredGuestWallet): void {
       GUEST_WALLET_KEY,
       JSON.stringify({
         ...wallet,
+        balance: clampWalletBalance(wallet.balance),
         orders: wallet.orders.slice(0, 100),
       })
     );

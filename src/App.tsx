@@ -98,7 +98,9 @@ import {
   INITIAL_DEMO_BALANCE,
   MARKETS,
   MAX_BET_LIMIT,
+  MAX_WALLET_BALANCE,
   RESET_COOLDOWN_MS,
+  clampWalletBalance,
   formatCurrency,
   formatPeriodId,
   formatRemainingCooldown,
@@ -801,7 +803,7 @@ export default function App() {
 
         setOrders(updatedOrders);
         if (totalPayout > 0) {
-          setDemoBalance((b) => roundCurrency(b + totalPayout));
+          setDemoBalance((b) => clampWalletBalance(b + totalPayout));
           playWinSound(soundRef.current);
         } else {
           playSettleSound(soundRef.current);
@@ -877,8 +879,7 @@ export default function App() {
   const canAccessAdmin = Boolean(
     authReady && firebaseUser && adminCheckComplete && isAdmin
   );
-  const hasNoBetLimit =
-    isVipAccount || (isFirebaseSession && (firebaseNoBetLimit || canAccessAdmin));
+  const hasNoBetLimit = isVipAccount || (isFirebaseSession && firebaseNoBetLimit);
   const activeMaxBetLimit = hasNoBetLimit ? Infinity : MAX_BET_LIMIT;
   const activeClaimCooldownMs = isVipAccount ? VIP_HOURLY_COOLDOWN_MS : RESET_COOLDOWN_MS;
   const activeClaimCoins = isVipAccount ? VIP_HOURLY_BONUS_COINS : INITIAL_DEMO_BALANCE;
@@ -1017,7 +1018,7 @@ export default function App() {
 
     playClickSound(soundEnabled);
     setOrders((prev) => prev.filter((o) => o.id !== orderId));
-    setDemoBalance((prev) => roundCurrency(prev + target.totalAmount));
+    setDemoBalance((prev) => clampWalletBalance(prev + target.totalAmount));
     setToastMessage(`Order cancelled · Refunded ${formatCurrency(target.totalAmount)} DC`);
   };
 
@@ -1051,13 +1052,20 @@ export default function App() {
       return;
     }
 
+    if (demoBalance >= MAX_WALLET_BALANCE) {
+      playClickSound(soundEnabled);
+      setToastMessage('Wallet balance has reached the maximum limit of 1000Cr DC.');
+      return;
+    }
+
     const now = Date.now();
+    const nextClaimedBalance = clampWalletBalance(demoBalance + activeClaimCoins);
     playWinSound(soundEnabled);
-    setDemoBalance((prev) => roundCurrency(prev + activeClaimCoins));
+    setDemoBalance(nextClaimedBalance);
     setLastResetAtMs(now);
     if (isVipAccount && authSession?.mode === 'mobile') {
       saveMobileWallet(authSession.mobile, {
-        balance: roundCurrency(demoBalance + activeClaimCoins),
+        balance: nextClaimedBalance,
         orders,
         lastResetAtMs: now,
         followBonusClaimed,
@@ -1087,7 +1095,7 @@ export default function App() {
 
   const handleChickenBalanceChange = useCallback((delta: number) => {
     if (firebaseUserRef.current) return;
-    setDemoBalance((prev) => roundCurrency(Math.max(0, prev + delta)));
+    setDemoBalance((prev) => clampWalletBalance(prev + delta));
   }, []);
 
   const handleChickenServerStart = useCallback(
@@ -1368,8 +1376,13 @@ export default function App() {
       return;
     }
 
+    if (demoBalance >= MAX_WALLET_BALANCE) {
+      playClickSound(soundEnabled);
+      setToastMessage('Wallet balance has reached the maximum limit of 1000Cr DC.');
+      return;
+    }
     playWinSound(soundEnabled);
-    setDemoBalance((prev) => roundCurrency(prev + FOLLOW_BONUS_COINS));
+    setDemoBalance((prev) => clampWalletBalance(prev + FOLLOW_BONUS_COINS));
     setFollowBonusClaimed(true);
     setToastMessage(`Free +${formatCurrency(FOLLOW_BONUS_COINS)} DC added for following!`);
   };
@@ -1498,7 +1511,7 @@ export default function App() {
       }
 
       const net = roundCurrency(finalPayout - betSum);
-      setDemoBalance((prev) => roundCurrency(Math.max(0, prev + net)));
+      setDemoBalance((prev) => clampWalletBalance(prev + net));
 
       return {
         ok: true,
@@ -1574,7 +1587,7 @@ export default function App() {
       }
 
       const net = roundCurrency(finalPayout - betSum);
-      setDemoBalance((prev) => roundCurrency(Math.max(0, prev + net)));
+      setDemoBalance((prev) => clampWalletBalance(prev + net));
 
       return {
         ok: true,
@@ -1669,7 +1682,7 @@ export default function App() {
       }
 
       const net = roundCurrency(finalPayout - betSum);
-      setDemoBalance((prev) => roundCurrency(Math.max(0, prev + net)));
+      setDemoBalance((prev) => clampWalletBalance(prev + net));
 
       return {
         ok: true,
@@ -2140,7 +2153,6 @@ export default function App() {
                       onCancelOrder={handleCancelOrder}
                       onHowToPlay={() => handleNavigate('rules')}
                       maxBetLimit={activeMaxBetLimit}
-                      isAdmin={canAccessAdmin}
                     />
 
                     <HistoryLedger
@@ -2160,7 +2172,6 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
-                    isAdmin={canAccessAdmin}
                   />
                 ) : activeGame === 'chicken' ? (
                   <ChickenRoadGame
@@ -2177,7 +2188,6 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
-                    isAdmin={canAccessAdmin}
                     onServerStart={isFirebaseSession ? handleChickenServerStart : undefined}
                     onServerStep={isFirebaseSession ? handleChickenServerStep : undefined}
                     onServerCashOut={isFirebaseSession ? handleChickenServerCashOut : undefined}
@@ -2192,7 +2202,6 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
-                    isAdmin={canAccessAdmin}
                   />
                 ) : (
                   <DragonTigerGame
@@ -2204,7 +2213,6 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
-                    isAdmin={canAccessAdmin}
                   />
                 )}
 

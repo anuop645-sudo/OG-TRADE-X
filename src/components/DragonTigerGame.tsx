@@ -42,7 +42,6 @@ interface DragonTigerGameProps {
   playerLabel?: string;
   onlineCount?: number;
   maxBetLimit?: number;
-  isAdmin?: boolean;
 }
 
 const CASINO_CHIPS = [
@@ -53,12 +52,6 @@ const CASINO_CHIPS = [
   { value: 5000, bg: 'bg-orange-600', ring: 'border-orange-200', label: '5000' },
   { value: 25000, bg: 'bg-rose-600', ring: 'border-rose-200', label: '25K' },
 ];
-const ADMIN_100CR_CHIP = {
-  value: 1_000_000_000,
-  bg: 'bg-indigo-600',
-  ring: 'border-amber-300',
-  label: '100Cr',
-};
 
 const EMPTY_BETS: Record<DragonTigerZoneId, number> = {
   dragon: 0,
@@ -211,9 +204,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
   playerLabel,
   onlineCount,
   maxBetLimit = MAX_BET_LIMIT,
-  isAdmin = false,
 }) => {
-  const casinoChips = isAdmin ? [...CASINO_CHIPS, ADMIN_100CR_CHIP] : CASINO_CHIPS;
   const hasBetCap = Number.isFinite(maxBetLimit);
   const [selectedChip, setSelectedChip] = useState<number>(10);
   const [bets, setBets] = useState<Record<DragonTigerZoneId, number>>(EMPTY_BETS);
@@ -901,12 +892,8 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
             </div>
           </div>
 
-          <div
-            className={`${
-              isAdmin ? 'flex flex-wrap items-center justify-center' : 'grid grid-cols-6'
-            } gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2`}
-          >
-            {casinoChips.map((chip) => {
+          <div className="grid grid-cols-6 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
+            {CASINO_CHIPS.map((chip) => {
               const active = selectedChip === chip.value;
               return (
                 <button
@@ -916,9 +903,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                     playClickSound(soundEnabled);
                     setSelectedChip(chip.value);
                   }}
-                  className={`mx-auto flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-[3px] border-dashed font-mono ${
-                    chip.label.length >= 5 ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'
-                  } font-extrabold text-white shadow-md transition-transform ${
+                  className={`mx-auto flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-[3px] border-dashed font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-md transition-transform ${
                     chip.bg
                   } ${chip.ring} ${
                     active

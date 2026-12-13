@@ -220,6 +220,7 @@ const adminDb = initAdminFirestore();
 
 const INITIAL_BALANCE = 10_000;
 const MAX_BET_LIMIT = 25_000;
+const MAX_WALLET_BALANCE = 10_000_000_000;
 const FEE_RATE = 0.3;
 const RESET_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const FOLLOW_BONUS_COINS = 10_000;
@@ -259,6 +260,11 @@ const roundOutcomeCache = new Map<string, number>();
 
 function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function capWalletBalance(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return roundCurrency(Math.min(MAX_WALLET_BALANCE, Math.max(0, value)));
 }
 
 function getWinStreakCutRate(winStreak: number): number {
@@ -962,7 +968,10 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
 
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
-        const balanceAfter = roundCurrency(balanceBefore + INITIAL_BALANCE);
+        if (balanceBefore >= MAX_WALLET_BALANCE) {
+          throw new HttpError(400, 'Wallet balance has reached the maximum limit of 1000Cr DC.');
+        }
+        const balanceAfter = capWalletBalance(balanceBefore + INITIAL_BALANCE);
         const txId = makeTxId('claim10k');
 
         tx.update(userRef, {
@@ -1014,7 +1023,10 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         }
         const now = Date.now();
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
-        const balanceAfter = roundCurrency(balanceBefore + FOLLOW_BONUS_COINS);
+        if (balanceBefore >= MAX_WALLET_BALANCE) {
+          throw new HttpError(400, 'Wallet balance has reached the maximum limit of 1000Cr DC.');
+        }
+        const balanceAfter = capWalletBalance(balanceBefore + FOLLOW_BONUS_COINS);
         const txId = makeTxId('follow');
 
         tx.update(userRef, {
@@ -1089,17 +1101,15 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       const fee = roundCurrency(totalAmount * FEE_RATE);
       const contractAmount = roundCurrency(totalAmount - fee);
       const userRef = adminDb.collection('users').doc(caller.uid);
-      const adminRef = adminDb.collection('admins').doc(caller.uid);
 
       const result = await adminDb.runTransaction(async (tx) => {
-        const [userSnap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
+        const userSnap = await tx.get(userRef);
         if (!userSnap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const userData = userSnap.data()!;
         assertUserNotSuspended(userData);
-        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
-        const hasNoBetLimit = Boolean(userData.noBetLimit) || isCallerAdmin;
+        const hasNoBetLimit = Boolean(userData.noBetLimit);
         if (!hasNoBetLimit && totalAmount > MAX_BET_LIMIT) {
           throw new HttpError(400, `Order must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
@@ -1233,7 +1243,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
 
         const totalAmount = typeof order.totalAmount === 'number' ? order.totalAmount : 0;
         const balanceBefore = typeof userSnap.data()!.balance === 'number' ? userSnap.data()!.balance : 0;
-        const balanceAfter = roundCurrency(balanceBefore + totalAmount);
+        const balanceAfter = capWalletBalance(balanceBefore + totalAmount);
         const now = Date.now();
         const txId = makeTxId('refund');
 
@@ -1406,7 +1416,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
           });
         }
 
-        const balanceAfter = roundCurrency(balanceBefore + totalPayout);
+        const balanceAfter = capWalletBalance(balanceBefore + totalPayout);
         tx.update(userRef, {
           balance: balanceAfter,
           colourWinStreak: nextStreak,
@@ -1552,16 +1562,14 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       });
 
       const userRef = adminDb.collection('users').doc(caller.uid);
-      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const result = await adminDb.runTransaction(async (tx) => {
-        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
+        const snap = await tx.get(userRef);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
-        if (!Boolean(data.noBetLimit) && !isCallerAdmin && betSum > MAX_BET_LIMIT) {
+        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
           throw new HttpError(400, `Total Jhandi Munda bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -1583,7 +1591,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
 
         const net = roundCurrency(finalPayout - betSum);
         const afterBetBalance = roundCurrency(balanceBefore - betSum);
-        const balanceAfter = roundCurrency(afterBetBalance + finalPayout);
+        const balanceAfter = capWalletBalance(afterBetBalance + finalPayout);
         const now = Date.now();
         const histId = makeTxId('jm');
         const betTxId = makeTxId('jmbet');
@@ -1696,18 +1704,16 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       const traps = generateChickenTraps(diff.multipliers.length, diff.trapChance);
 
       const userRef = adminDb.collection('users').doc(caller.uid);
-      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const sessionRef = userRef.collection('chickenSessions').doc('current');
 
       const result = await adminDb.runTransaction(async (tx) => {
-        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
+        const snap = await tx.get(userRef);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
-        if (!Boolean(data.noBetLimit) && !isCallerAdmin && cleanStake > MAX_BET_LIMIT) {
+        if (!Boolean(data.noBetLimit) && cleanStake > MAX_BET_LIMIT) {
           throw new HttpError(400, `Bet must be between 1 and ${MAX_BET_LIMIT.toLocaleString()} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -1853,7 +1859,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
           const finalPayout =
             streakCutRate > 0 ? roundCurrency(rawPayout * (1 - streakCutRate)) : rawPayout;
           const net = roundCurrency(finalPayout - stakeVal);
-          const balanceAfter = roundCurrency(balanceBefore + finalPayout);
+          const balanceAfter = capWalletBalance(balanceBefore + finalPayout);
           const histId = makeTxId('cr');
           const winTxId = makeTxId('crwin');
 
@@ -1973,7 +1979,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         const finalPayout =
           streakCutRate > 0 ? roundCurrency(rawPayout * (1 - streakCutRate)) : rawPayout;
         const net = roundCurrency(finalPayout - stakeVal);
-        const balanceAfter = roundCurrency(balanceBefore + finalPayout);
+        const balanceAfter = capWalletBalance(balanceBefore + finalPayout);
         const now = Date.now();
         const histId = makeTxId('cr');
         const winTxId = makeTxId('crwin');
@@ -2091,16 +2097,14 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       }
 
       const userRef = adminDb.collection('users').doc(caller.uid);
-      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const result = await adminDb.runTransaction(async (tx) => {
-        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
+        const snap = await tx.get(userRef);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
-        if (!Boolean(data.noBetLimit) && !isCallerAdmin && betSum > MAX_BET_LIMIT) {
+        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
           throw new HttpError(400, `Total 7 Up 7 Down bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -2122,7 +2126,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
 
         const net = roundCurrency(finalPayout - betSum);
         const afterBetBalance = roundCurrency(balanceBefore - betSum);
-        const balanceAfter = roundCurrency(afterBetBalance + finalPayout);
+        const balanceAfter = capWalletBalance(afterBetBalance + finalPayout);
         const now = Date.now();
         const histId = makeTxId('7ud');
         const betTxId = makeTxId('7udbet');
@@ -2283,16 +2287,14 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       }
 
       const userRef = adminDb.collection('users').doc(caller.uid);
-      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const result = await adminDb.runTransaction(async (tx) => {
-        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
+        const snap = await tx.get(userRef);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
-        if (!Boolean(data.noBetLimit) && !isCallerAdmin && betSum > MAX_BET_LIMIT) {
+        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
           throw new HttpError(400, `Total Dragon Tiger bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -2315,7 +2317,7 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
 
         const net = roundCurrency(finalPayout - betSum);
         const afterBetBalance = roundCurrency(balanceBefore - betSum);
-        const balanceAfter = roundCurrency(afterBetBalance + finalPayout);
+        const balanceAfter = capWalletBalance(afterBetBalance + finalPayout);
         const now = Date.now();
         const histId = makeTxId('dt');
         const betTxId = makeTxId('dtbet');
@@ -2854,8 +2856,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         throw new HttpError(400, 'Amount must be a positive number.');
       }
       const cleanAmount = roundCurrency(amount);
-      if (cleanAmount > 100_000_000_000) {
-        throw new HttpError(400, 'Single adjustment exceeds maximum limit (10,000 Cr DC).');
+      if (cleanAmount > MAX_WALLET_BALANCE) {
+        throw new HttpError(400, 'Single adjustment cannot exceed maximum wallet limit (1000Cr DC).');
       }
       const cleanReason = typeof reason === 'string' ? reason.trim() : '';
       if (cleanReason.length < 3 || cleanReason.length > 200) {
@@ -2917,6 +2919,15 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
           throw new HttpError(
             400,
             `Cannot deduct ${cleanAmount.toLocaleString()} DC; user balance is only ${balanceBefore.toLocaleString()} DC.`
+          );
+        }
+        if (operation === 'add' && balanceAfter > MAX_WALLET_BALANCE) {
+          throw new HttpError(
+            400,
+            `Wallet limit is 1000Cr DC. Current balance is ${balanceBefore.toLocaleString()} DC; maximum allowed addition is ${Math.max(
+              0,
+              roundCurrency(MAX_WALLET_BALANCE - balanceBefore)
+            ).toLocaleString()} DC.`
           );
         }
 

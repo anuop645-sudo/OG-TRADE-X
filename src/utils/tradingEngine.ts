@@ -17,6 +17,7 @@ export const MARKETS: MarketConfig[] = [
 
 export const INITIAL_DEMO_BALANCE = 10000;
 export const MAX_BET_LIMIT = 25000;
+export const MAX_WALLET_BALANCE = 10_000_000_000;
 export const FEE_RATE = 0.30;
 export const RESET_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -86,6 +87,11 @@ export function calculateOrderPayout(
 
 export function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+export function clampWalletBalance(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return roundCurrency(Math.min(MAX_WALLET_BALANCE, Math.max(0, value)));
 }
 
 export function formatCurrency(value: number): string {
