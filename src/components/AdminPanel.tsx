@@ -39,7 +39,7 @@ interface AdminPanelProps {
   onToast?: (msg: string) => void;
 }
 
-const QUICK_AMOUNTS = [1_000, 10_000, 100_000, 1_000_000, 10_000_000];
+const QUICK_AMOUNTS = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 10_000_000_000];
 const QUICK_REASONS = [
   'Bonus Reward',
   'Event Prize Credit',
@@ -118,6 +118,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [adjustError, setAdjustError] = useState<string | null>(null);
   const [adjustSuccess, setAdjustSuccess] = useState<string | null>(null);
   const [historyView, setHistoryView] = useState<'admin' | 'user'>('admin');
+  const [showTransactionHistory, setShowTransactionHistory] = useState<boolean>(true);
   const [copiedUid, setCopiedUid] = useState<string | null>(null);
 
   const [newPasswordInput, setNewPasswordInput] = useState<string>('');
@@ -622,27 +623,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <section id="admin-panel" className="space-y-4">
-      {/* Header Banner */}
-      <div className="flex flex-col gap-3 rounded-xl border border-indigo-200 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-4 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      {/* Header Banner — Soft Sky / Lavender / Mint Light Surface */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 via-indigo-50/90 to-emerald-50 p-4 text-slate-900 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             <span>Verified Admin Panel · Server-Validated</span>
           </div>
-          <h1 className="font-display text-lg font-extrabold tracking-tight sm:text-xl">
+          <h1 className="font-display text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
             Wallet &amp; User Administration
           </h1>
-          <p className="text-xs text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="text-xs text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              Signed in as <span className="font-semibold text-white">{adminEmail || adminUid}</span>
+              Signed in as <span className="font-semibold text-slate-900">{adminEmail || adminUid}</span>
             </span>
             {adminPublicUid && (
-              <span className="inline-flex items-center rounded bg-indigo-500/30 border border-indigo-400/40 px-1.5 py-0.5 font-mono text-[11px] font-bold text-indigo-100">
-                ID: {adminPublicUid}
-              </span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono text-[11px] font-bold text-indigo-700">
+                  ID: {adminPublicUid}
+                </span>
+              </>
             )}
-            <span className="text-slate-400">
-              · Auth UID: <span className="font-mono text-[11px] text-indigo-200">{adminUid}</span>
+            <span className="text-slate-500">
+              · Auth UID: <span className="font-mono text-[11px] text-slate-700">{adminUid}</span>
             </span>
           </p>
         </div>
@@ -652,16 +656,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             type="button"
             onClick={() => void fetchAdminData(selectedUid || undefined, false)}
             disabled={loadingUsers}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-3.5 py-2 text-xs font-bold text-sky-900 shadow-2xs transition-colors hover:bg-sky-50 disabled:opacity-60 whitespace-nowrap"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loadingUsers ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <RefreshCw className={`h-3.5 w-3.5 text-sky-600 ${loadingUsers ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Refresh Live Data</span>
           </button>
 
           <button
             type="button"
             onClick={onBackToGames}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-indigo-700 whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Games</span>
@@ -687,34 +691,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* KPI Summary Cards */}
+      {/* KPI Summary Cards — Distinct Light Pastel Tints */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-blue-50/70 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Registered Users</span>
-            <Users className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            <span className="text-xs font-semibold text-sky-900/75">Registered Users</span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
+              <Users className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+          <p className="mt-1.5 font-mono text-2xl font-extrabold text-sky-950 tabular-nums">
             {loadError && users.length === 0 ? '—' : users.length.toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Total User Balances</span>
-            <Wallet className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <span className="text-xs font-semibold text-emerald-900/75">Total User Balances</span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-700 tabular-nums">
+          <p className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-800 tabular-nums">
             {loadError && users.length === 0 ? '—' : `${formatCurrency(totalCoinsAcrossUsers)} DC`}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50/70 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Admin Adjustments</span>
-            <History className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <span className="text-xs font-semibold text-violet-900/75">Admin Adjustments</span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+              <History className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-extrabold text-indigo-700 tabular-nums">
+          <p className="mt-1.5 font-mono text-2xl font-extrabold text-violet-800 tabular-nums">
             {loadError && adminTransactions.length === 0 ? '—' : adminTransactions.length.toLocaleString()}
           </p>
         </div>
@@ -722,25 +732,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {/* Main Responsive Grid: Users Directory + Coin Adjustment Form */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left: Registered Users List & Search */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-7">
+        {/* Left: Registered Users List & Search — Cool Ice-Sky Light Card */}
+        <div className="rounded-2xl border border-sky-200/90 bg-gradient-to-b from-white via-sky-50/30 to-indigo-50/35 p-4 shadow-2xs lg:col-span-7">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-display text-base font-bold text-slate-900">
                 Registered Users
               </h2>
-              <p className="text-xs text-slate-500">
-                Tap any user to view live balance and add or deduct coins.
+              <p className="text-xs text-slate-600">
+                Tap any user to view live balance and manage coins, limits, or status.
               </p>
             </div>
-            <span className="inline-flex w-fit items-center rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700">
+            <span className="font-mono text-xs font-bold text-sky-800 tabular-nums">
               {filteredUsers.length} shown
             </span>
           </div>
 
           <div className="relative mt-3">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-500"
               aria-hidden="true"
             />
             <input
@@ -749,7 +759,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by 6-digit UID, mobile (+91), email, name, or Auth UID..."
               aria-label="Search registered users"
-              className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              className="h-10 w-full rounded-lg border border-sky-200 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/15"
             />
           </div>
 
@@ -783,10 +793,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     }}
                     className={`flex flex-col gap-2 rounded-xl border p-3 transition-colors cursor-pointer sm:flex-row sm:items-center sm:justify-between ${
                       isSelected
-                        ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500'
+                        ? 'border-indigo-400 bg-indigo-50/90 ring-1 ring-indigo-300'
                         : u.suspended
-                          ? 'border-rose-200 bg-rose-50/40 hover:border-rose-300 hover:bg-rose-50/70'
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                          ? 'border-rose-200 bg-rose-50/70 hover:border-rose-300 hover:bg-rose-100/60'
+                          : u.noBetLimit
+                            ? 'border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50/90'
+                            : 'border-slate-200/90 bg-white hover:border-sky-300 hover:bg-sky-50/55'
                     }`}
                   >
                     <div className="min-w-0 space-y-0.5">
@@ -882,9 +894,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {/* Right: Atomic Coin Add / Deduct + User Security Controls */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Coins className="h-4 w-4 text-amber-500" aria-hidden="true" />
+          {/* Card 1: Adjust User Wallet — Soft Mint / Seafoam Light Card */}
+          <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/50 p-4 shadow-2xs">
+            <div className="flex items-center gap-2 border-b border-emerald-200/70 pb-3">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                <Coins className="h-4 w-4" aria-hidden="true" />
+              </span>
               <h2 className="font-display text-base font-bold text-slate-900">
                 Adjust User Wallet
               </h2>
@@ -896,7 +911,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </p>
             ) : (
               <form onSubmit={handleWalletAdjust} className="mt-3 space-y-3.5" noValidate>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="rounded-xl border border-emerald-200/80 bg-white/95 p-3">
                   <div className="text-[11px] font-semibold text-slate-500">Selected User</div>
                   <div className="mt-0.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -990,19 +1005,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm font-bold text-slate-900 tabular-nums focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {QUICK_AMOUNTS.map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => {
-                        setAmountInput(String(amt));
-                        setAdjustError(null);
-                      }}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 hover:bg-slate-200"
-                    >
-                      {formatCurrency(amt)}
-                    </button>
-                  ))}
+                  {QUICK_AMOUNTS.map((amt) => {
+                    const isActiveAmt = Number(amountInput) === amt;
+                    return (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => {
+                          setAmountInput(String(amt));
+                          setAdjustError(null);
+                        }}
+                        className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold transition-colors ${
+                          isActiveAmt
+                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                            : 'border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50'
+                        }`}
+                      >
+                        {formatCurrency(amt)}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1022,7 +1044,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }}
                   disabled={submitting}
                   placeholder="e.g. Bonus reward, manual adjustment..."
-                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-emerald-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {QUICK_REASONS.map((preset) => (
@@ -1033,7 +1055,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         setReasonInput(preset);
                         setAdjustError(null);
                       }}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-200"
+                      className="rounded-md border border-teal-200 bg-white px-2 py-1 text-[11px] font-semibold text-teal-800 hover:bg-teal-50"
                     >
                       {preset}
                     </button>
@@ -1042,11 +1064,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               {/* Balance Preview */}
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <div className="flex items-center justify-between rounded-lg border border-emerald-200/80 bg-white/90 px-3 py-2 text-xs">
                 <span className="font-semibold text-slate-600">New Balance Preview:</span>
                 <span
                   className={`font-mono font-extrabold tabular-nums ${
-                    previewBalance < 0 ? 'text-rose-600' : 'text-slate-900'
+                    previewBalance < 0 ? 'text-rose-600' : 'text-emerald-800'
                   }`}
                 >
                   {formatCurrency(previewBalance)} DC
@@ -1099,10 +1121,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           {selectedUser && (
-            <div className="rounded-xl border border-amber-200 bg-white p-4 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/85 via-white to-orange-50/55 p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-amber-200/70 pb-3">
                 <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                    <Zap className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <h2 className="font-display text-base font-bold text-slate-900">
                     Bet Limit Control
                   </h2>
@@ -1111,14 +1135,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
                     selectedUser.noBetLimit
                       ? 'border border-amber-300 bg-amber-100 text-amber-900'
-                      : 'border border-slate-200 bg-slate-100 text-slate-700'
+                      : 'border border-slate-200 bg-white text-slate-700'
                   }`}
                 >
                   {selectedUser.noBetLimit ? 'No Bet Limit' : 'Max 25K / Round'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-700">
                 {selectedUser.noBetLimit
                   ? 'Unlimited betting is active for this ID across all 5 games (up to full wallet balance).'
                   : 'Currently capped at 25K DC per round. Enable No Bet Limit to allow unlimited bets for this ID.'}
@@ -1149,8 +1173,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 onClick={() => void handleToggleBetLimit(!selectedUser.noBetLimit)}
                 className={`inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors disabled:opacity-60 ${
                   selectedUser.noBetLimit
-                    ? 'border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'
-                    : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                    ? 'border border-amber-300 bg-white text-slate-900 hover:bg-amber-50'
+                    : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
                 }`}
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1166,10 +1190,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           )}
 
           {selectedUser && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="rounded-2xl border border-violet-200/90 bg-gradient-to-br from-violet-50/70 via-white to-rose-50/45 p-4 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between border-b border-violet-200/70 pb-3">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+                    <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <h2 className="font-display text-base font-bold text-slate-900">
                     Account Status &amp; Password
                   </h2>
@@ -1185,8 +1211,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </span>
               </div>
 
-              {/* Suspend / Unsuspend Section */}
-              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              {/* Suspend / Unsuspend Section — Soft Rose Light Tint */}
+              <div className="space-y-2.5 rounded-xl border border-rose-200/80 bg-rose-50/55 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-800">
                     {selectedUser.suspended ? 'User Account Suspended' : 'Suspend User Account'}
@@ -1346,7 +1372,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <button
                       type="submit"
                       disabled={passwordSubmitting}
-                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
                     >
                       <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
@@ -1361,45 +1387,83 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       </div>
 
-      {/* Transaction History Ledger */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-        <div className="flex flex-col gap-2.5 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-display text-base font-bold text-slate-900">
-              Transaction History
-            </h2>
-            <p className="text-xs text-slate-500">
-              Immutable ledger recording amount, reason, timestamp, and admin UID.
-            </p>
+      {/* Transaction History Ledger — Soft Champagne & Sky Light Card */}
+      <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-b from-white via-slate-50/40 to-indigo-50/25 p-4 shadow-2xs">
+        <div
+          className={`flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between ${
+            showTransactionHistory ? 'border-b border-indigo-100 pb-3' : ''
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+              <History className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900">
+                Transaction History
+              </h2>
+              <p className="text-xs text-slate-600">
+                {showTransactionHistory
+                  ? 'Immutable ledger recording amount, reason, timestamp, and admin UID.'
+                  : `Hidden · ${adminTransactions.length} admin adjustments, ${selectedUserTransactions.length} user ledger entries.`}
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
+          <div className="flex flex-wrap items-center gap-2">
+            {showTransactionHistory && (
+              <div className="grid flex-1 grid-cols-2 gap-1 rounded-lg bg-indigo-100/75 p-1 sm:flex sm:flex-none sm:items-center">
+                <button
+                  type="button"
+                  onClick={() => setHistoryView('admin')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                    historyView === 'admin'
+                      ? 'bg-white text-indigo-800 shadow-xs'
+                      : 'text-slate-700 hover:text-indigo-900'
+                  }`}
+                >
+                  Admin Adjustments ({adminTransactions.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHistoryView('user')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                    historyView === 'user'
+                      ? 'bg-white text-indigo-800 shadow-xs'
+                      : 'text-slate-700 hover:text-indigo-900'
+                  }`}
+                >
+                  Selected User Ledger ({selectedUserTransactions.length})
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => setHistoryView('admin')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                historyView === 'admin'
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              onClick={() => setShowTransactionHistory((prev) => !prev)}
+              aria-expanded={showTransactionHistory}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                showTransactionHistory
+                  ? 'border-indigo-200 bg-white text-indigo-800 hover:bg-indigo-50'
+                  : 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700'
               }`}
             >
-              Admin Adjustments ({adminTransactions.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setHistoryView('user')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                historyView === 'user'
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              Selected User Ledger ({selectedUserTransactions.length})
+              {showTransactionHistory ? (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Hide History</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Show History</span>
+                </>
+              )}
             </button>
           </div>
         </div>
 
-        {historyView === 'admin' ? (
+        {showTransactionHistory && (historyView === 'admin' ? (
           loadingTx && adminTransactions.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500">Loading transaction history...</p>
           ) : adminTransactions.length === 0 ? (
@@ -1410,7 +1474,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr className="border-b border-sky-200/80 bg-sky-50/90 text-slate-700">
                     <th className="px-3 py-2.5 font-bold">Time</th>
                     <th className="px-3 py-2.5 font-bold">User</th>
                     <th className="px-3 py-2.5 font-bold">Amount</th>
@@ -1419,9 +1483,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <th className="px-3 py-2.5 font-bold">Admin UID</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 bg-white">
                   {adminTransactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-slate-50">
+                    <tr key={tx.id} className="hover:bg-sky-50/50">
                       <td className="px-3 py-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
                         {formatDateTime(tx.createdAtMs)}
                       </td>
@@ -1469,10 +1533,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             No transactions found for the selected user.
           </p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto rounded-lg border border-sky-100">
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr className="border-b border-sky-200/80 bg-sky-50/90 text-slate-700">
                   <th className="px-3 py-2.5 font-bold">Time</th>
                   <th className="px-3 py-2.5 font-bold">Type</th>
                   <th className="px-3 py-2.5 font-bold">Amount</th>
@@ -1481,9 +1545,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <th className="px-3 py-2.5 font-bold">Admin UID</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 bg-white">
                 {selectedUserTransactions.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-slate-50">
+                  <tr key={tx.id} className="hover:bg-sky-50/50">
                     <td className="px-3 py-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">
                       {formatDateTime(tx.createdAtMs)}
                     </td>
@@ -1513,7 +1577,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </tbody>
             </table>
           </div>
-        )}
+        ))}
       </div>
     </section>
   );

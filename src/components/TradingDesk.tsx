@@ -49,9 +49,11 @@ interface TradingDeskProps {
   onCancelOrder: (orderId: string) => void;
   onHowToPlay: () => void;
   maxBetLimit?: number;
+  isAdmin?: boolean;
 }
 
 const BASE_AMOUNTS = [1, 10, 100, 500, 1000, 25000];
+const ADMIN_EXTRA_AMOUNTS = [1_000_000_000];
 const MULTIPLIERS = [1, 5, 10, 20, 50, 100];
 const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -71,7 +73,9 @@ export const TradingDesk: React.FC<TradingDeskProps> = ({
   onCancelOrder,
   onHowToPlay,
   maxBetLimit = MAX_BET_LIMIT,
+  isAdmin = false,
 }) => {
+  const baseAmounts = isAdmin ? [...BASE_AMOUNTS, ...ADMIN_EXTRA_AMOUNTS] : BASE_AMOUNTS;
   const [selection, setSelection] = useState<SelectionType>({ kind: 'colour', value: 'green' });
   const [stakeInput, setStakeInput] = useState<string>('100');
   const [multiplier, setMultiplier] = useState<number>(1);
@@ -489,8 +493,12 @@ export const TradingDesk: React.FC<TradingDeskProps> = ({
                 className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 font-mono text-base font-bold text-slate-900 tabular-nums focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600"
               />
 
-              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                {BASE_AMOUNTS.map((amt) => (
+              <div
+                className={`grid grid-cols-3 gap-1.5 ${
+                  isAdmin ? 'sm:grid-cols-7' : 'sm:grid-cols-6'
+                }`}
+              >
+                {baseAmounts.map((amt) => (
                   <button
                     key={amt}
                     type="button"
@@ -502,10 +510,12 @@ export const TradingDesk: React.FC<TradingDeskProps> = ({
                     className={`rounded-md border py-1.5 font-mono text-xs font-bold transition-colors ${
                       parsedStake === amt
                         ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        : amt >= 10_000_000
+                          ? 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    {amt >= 1000 ? `${amt / 1000}K` : amt}
+                    {formatCurrency(amt)}
                   </button>
                 ))}
               </div>

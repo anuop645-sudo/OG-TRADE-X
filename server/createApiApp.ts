@@ -1089,15 +1089,17 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       const fee = roundCurrency(totalAmount * FEE_RATE);
       const contractAmount = roundCurrency(totalAmount - fee);
       const userRef = adminDb.collection('users').doc(caller.uid);
+      const adminRef = adminDb.collection('admins').doc(caller.uid);
 
       const result = await adminDb.runTransaction(async (tx) => {
-        const userSnap = await tx.get(userRef);
+        const [userSnap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
         if (!userSnap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const userData = userSnap.data()!;
         assertUserNotSuspended(userData);
-        const hasNoBetLimit = Boolean(userData.noBetLimit);
+        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
+        const hasNoBetLimit = Boolean(userData.noBetLimit) || isCallerAdmin;
         if (!hasNoBetLimit && totalAmount > MAX_BET_LIMIT) {
           throw new HttpError(400, `Order must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
@@ -1550,14 +1552,16 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       });
 
       const userRef = adminDb.collection('users').doc(caller.uid);
+      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const result = await adminDb.runTransaction(async (tx) => {
-        const snap = await tx.get(userRef);
+        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
+        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
+        if (!Boolean(data.noBetLimit) && !isCallerAdmin && betSum > MAX_BET_LIMIT) {
           throw new HttpError(400, `Total Jhandi Munda bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -1692,16 +1696,18 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       const traps = generateChickenTraps(diff.multipliers.length, diff.trapChance);
 
       const userRef = adminDb.collection('users').doc(caller.uid);
+      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const sessionRef = userRef.collection('chickenSessions').doc('current');
 
       const result = await adminDb.runTransaction(async (tx) => {
-        const snap = await tx.get(userRef);
+        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        if (!Boolean(data.noBetLimit) && cleanStake > MAX_BET_LIMIT) {
+        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
+        if (!Boolean(data.noBetLimit) && !isCallerAdmin && cleanStake > MAX_BET_LIMIT) {
           throw new HttpError(400, `Bet must be between 1 and ${MAX_BET_LIMIT.toLocaleString()} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -2085,14 +2091,16 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       }
 
       const userRef = adminDb.collection('users').doc(caller.uid);
+      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const result = await adminDb.runTransaction(async (tx) => {
-        const snap = await tx.get(userRef);
+        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
+        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
+        if (!Boolean(data.noBetLimit) && !isCallerAdmin && betSum > MAX_BET_LIMIT) {
           throw new HttpError(400, `Total 7 Up 7 Down bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -2275,14 +2283,16 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
       }
 
       const userRef = adminDb.collection('users').doc(caller.uid);
+      const adminRef = adminDb.collection('admins').doc(caller.uid);
       const result = await adminDb.runTransaction(async (tx) => {
-        const snap = await tx.get(userRef);
+        const [snap, adminSnap] = await Promise.all([tx.get(userRef), tx.get(adminRef)]);
         if (!snap.exists) {
           throw new HttpError(404, 'User profile not found.');
         }
         const data = snap.data()!;
         assertUserNotSuspended(data);
-        if (!Boolean(data.noBetLimit) && betSum > MAX_BET_LIMIT) {
+        const isCallerAdmin = adminSnap.exists && adminSnap.data()?.role === 'admin';
+        if (!Boolean(data.noBetLimit) && !isCallerAdmin && betSum > MAX_BET_LIMIT) {
           throw new HttpError(400, `Total Dragon Tiger bet must be between 1 and ${MAX_BET_LIMIT} DC.`);
         }
         const balanceBefore = typeof data.balance === 'number' ? data.balance : 0;
@@ -2844,8 +2854,8 @@ export function createApiRouter(runtime: 'express' | 'netlify-function' = 'expre
         throw new HttpError(400, 'Amount must be a positive number.');
       }
       const cleanAmount = roundCurrency(amount);
-      if (cleanAmount > 1_000_000_000) {
-        throw new HttpError(400, 'Single adjustment exceeds maximum limit (1B DC).');
+      if (cleanAmount > 100_000_000_000) {
+        throw new HttpError(400, 'Single adjustment exceeds maximum limit (10,000 Cr DC).');
       }
       const cleanReason = typeof reason === 'string' ? reason.trim() : '';
       if (cleanReason.length < 3 || cleanReason.length > 200) {

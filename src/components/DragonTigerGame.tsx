@@ -42,6 +42,7 @@ interface DragonTigerGameProps {
   playerLabel?: string;
   onlineCount?: number;
   maxBetLimit?: number;
+  isAdmin?: boolean;
 }
 
 const CASINO_CHIPS = [
@@ -52,6 +53,12 @@ const CASINO_CHIPS = [
   { value: 5000, bg: 'bg-orange-600', ring: 'border-orange-200', label: '5000' },
   { value: 25000, bg: 'bg-rose-600', ring: 'border-rose-200', label: '25K' },
 ];
+const ADMIN_100CR_CHIP = {
+  value: 1_000_000_000,
+  bg: 'bg-indigo-600',
+  ring: 'border-amber-300',
+  label: '100Cr',
+};
 
 const EMPTY_BETS: Record<DragonTigerZoneId, number> = {
   dragon: 0,
@@ -83,15 +90,20 @@ const PlayingCardView: React.FC<{
   card: DragonTigerCard;
   dealing: boolean;
   isWinner: boolean;
-}> = ({ side, card, dealing, isWinner }) => {
+  dealRoundKey: number;
+}> = ({ side, card, dealing, isWinner, dealRoundKey }) => {
   const isRed = card.suit === 'hearts' || card.suit === 'diamonds';
   const glyph = SUIT_GLYPH[card.suit];
 
   if (dealing) {
     return (
-      <div className="flex h-20 w-14 sm:h-32 sm:w-24 flex-col items-center justify-center rounded-xl border-2 border-amber-300/70 bg-gradient-to-br from-[#52121A] via-[#340910] to-[#1A0408] shadow-xl animate-dt-card-deal shrink-0">
-        <div className="flex h-14 w-10 sm:h-24 sm:w-16 items-center justify-center rounded-lg border border-amber-300/40 bg-black/25">
-          <Swords className="h-5 w-5 sm:h-7 sm:w-7 text-amber-300/80" aria-hidden="true" />
+      <div
+        className={`flex h-20 w-14 sm:h-32 sm:w-24 flex-col items-center justify-center rounded-xl border-2 border-amber-300/75 bg-gradient-to-br from-[#611622] via-[#3B0A13] to-[#1A0408] shadow-xl shrink-0 ${
+          side === 'dragon' ? 'animate-dt-slide-dragon' : 'animate-dt-slide-tiger'
+        }`}
+      >
+        <div className="flex h-14 w-10 sm:h-24 sm:w-16 items-center justify-center rounded-lg border border-amber-300/45 bg-black/25">
+          <Swords className="h-5 w-5 sm:h-7 sm:w-7 text-amber-300/85" aria-hidden="true" />
         </div>
       </div>
     );
@@ -99,9 +111,13 @@ const PlayingCardView: React.FC<{
 
   return (
     <div
+      key={`flip-${side}-${dealRoundKey}`}
+      style={{
+        animationDelay: side === 'tiger' ? '150ms' : '0ms',
+      }}
       className={`relative flex h-20 w-14 sm:h-32 sm:w-24 shrink-0 flex-col justify-between rounded-xl border-2 bg-white p-1.5 sm:p-2 shadow-xl transition-transform animate-dt-card-flip ${
         isWinner
-          ? 'border-amber-300 ring-2 ring-amber-400 scale-[1.05]'
+          ? 'border-amber-300 ring-2 ring-amber-400 scale-[1.06] shadow-[0_0_20px_rgba(251,191,36,0.5)]'
           : side === 'dragon'
             ? 'border-sky-300/90'
             : 'border-orange-300/90'
@@ -195,7 +211,9 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
   playerLabel,
   onlineCount,
   maxBetLimit = MAX_BET_LIMIT,
+  isAdmin = false,
 }) => {
+  const casinoChips = isAdmin ? [...CASINO_CHIPS, ADMIN_100CR_CHIP] : CASINO_CHIPS;
   const hasBetCap = Number.isFinite(maxBetLimit);
   const [selectedChip, setSelectedChip] = useState<number>(10);
   const [bets, setBets] = useState<Record<DragonTigerZoneId, number>>(EMPTY_BETS);
@@ -206,6 +224,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
     dragon: { rank: 13, label: 'K', suit: 'spades' },
     tiger: { rank: 9, label: '9', suit: 'hearts' },
   });
+  const [dealRoundKey, setDealRoundKey] = useState<number>(0);
   const [phase, setPhase] = useState<'betting' | 'dealing' | 'revealed'>('betting');
   const [roundSeconds, setRoundSeconds] = useState<number>(15);
   const [showRules, setShowRules] = useState<boolean>(false);
@@ -272,7 +291,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
     playOrderSound(soundRef.current);
 
     const dealDelay = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 900);
+      window.setTimeout(resolve, 1050);
     });
 
     let serverDeal: DragonTigerDealResult | null = null;
@@ -312,6 +331,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
           : 'tie');
 
     setCards({ dragon: dragonCard, tiger: tigerCard });
+    setDealRoundKey((k) => k + 1);
     setHistory((prev) =>
       [
         {
@@ -596,7 +616,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                   <div
                     className={`relative h-12 w-12 sm:h-20 sm:w-20 overflow-hidden rounded-xl sm:rounded-2xl border-2 bg-gradient-to-b from-sky-900 to-slate-950 shadow-lg transition-transform ${
                       phase === 'revealed' && currentOutcome === 'dragon'
-                        ? 'scale-105 border-amber-300 ring-2 ring-amber-400/80 shadow-[0_0_20px_rgba(56,189,248,0.5)]'
+                        ? 'animate-arena-win scale-105 border-amber-300 ring-2 ring-amber-400/80 shadow-[0_0_20px_rgba(56,189,248,0.55)]'
                         : 'border-sky-400/75'
                     }`}
                   >
@@ -626,17 +646,27 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                   card={cards.dragon}
                   dealing={phase === 'dealing'}
                   isWinner={phase === 'revealed' && currentOutcome === 'dragon'}
+                  dealRoundKey={dealRoundKey}
                 />
               </div>
 
               {/* Center VS */}
               <div className="flex flex-col items-center gap-1">
-                <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-b from-amber-400 to-orange-600 font-display text-xs sm:text-sm font-black text-slate-950 shadow-lg">
+                <div
+                  className={`flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-b from-amber-400 to-orange-600 font-display text-xs sm:text-sm font-black text-slate-950 shadow-lg ${
+                    phase === 'dealing' ? 'animate-dt-vs-clash' : ''
+                  }`}
+                >
                   VS
                 </div>
-                {phase !== 'dealing' && (
+                {phase === 'dealing' ? (
+                  <span className="rounded-full border border-amber-300/40 bg-amber-500/20 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide text-amber-200 whitespace-nowrap">
+                    DEAL
+                  </span>
+                ) : (
                   <span
-                    className={`rounded-full px-1.5 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap ${
+                    key={`badge-${dealRoundKey}`}
+                    className={`animate-7ud-pop rounded-full px-1.5 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap ${
                       currentOutcome === 'dragon'
                         ? 'bg-sky-500/25 text-sky-200 border border-sky-300/40'
                         : currentOutcome === 'tiger'
@@ -655,7 +685,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                   <div
                     className={`relative h-12 w-12 sm:h-20 sm:w-20 overflow-hidden rounded-xl sm:rounded-2xl border-2 bg-gradient-to-b from-orange-900 to-slate-950 shadow-lg transition-transform ${
                       phase === 'revealed' && currentOutcome === 'tiger'
-                        ? 'scale-105 border-amber-300 ring-2 ring-amber-400/80 shadow-[0_0_20px_rgba(251,146,60,0.5)]'
+                        ? 'animate-arena-win scale-105 border-amber-300 ring-2 ring-amber-400/80 shadow-[0_0_20px_rgba(251,146,60,0.55)]'
                         : 'border-orange-400/75'
                     }`}
                   >
@@ -685,6 +715,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                   card={cards.tiger}
                   dealing={phase === 'dealing'}
                   isWinner={phase === 'revealed' && currentOutcome === 'tiger'}
+                  dealRoundKey={dealRoundKey}
                 />
               </div>
             </div>
@@ -733,7 +764,7 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                     onClick={() => handleZoneTap(zone.id)}
                     className={`group relative flex min-h-[96px] sm:min-h-[116px] flex-col justify-between overflow-hidden rounded-xl border-2 bg-gradient-to-b ${zone.gradient} p-2 sm:p-3 text-left transition-all active:scale-[0.98] ${
                       isWinner
-                        ? `ring-2 ${zone.activeRing} shadow-[0_0_22px_rgba(251,191,36,0.45)]`
+                        ? `animate-arena-win ring-2 ${zone.activeRing} shadow-[0_0_24px_rgba(251,191,36,0.55)]`
                         : userBet > 0
                           ? 'border-amber-300/90'
                           : 'border-white/20 hover:border-amber-200/75'
@@ -870,8 +901,12 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-6 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
-            {CASINO_CHIPS.map((chip) => {
+          <div
+            className={`${
+              isAdmin ? 'flex flex-wrap items-center justify-center' : 'grid grid-cols-6'
+            } gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2`}
+          >
+            {casinoChips.map((chip) => {
               const active = selectedChip === chip.value;
               return (
                 <button
@@ -881,7 +916,9 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
                     playClickSound(soundEnabled);
                     setSelectedChip(chip.value);
                   }}
-                  className={`mx-auto flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-[3px] border-dashed font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-md transition-transform ${
+                  className={`mx-auto flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-[3px] border-dashed font-mono ${
+                    chip.label.length >= 5 ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'
+                  } font-extrabold text-white shadow-md transition-transform ${
                     chip.bg
                   } ${chip.ring} ${
                     active
@@ -895,12 +932,12 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
             })}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 md:flex md:items-center md:justify-end">
+          <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:justify-end">
             <button
               type="button"
               onClick={handleClear}
               disabled={phase === 'dealing' || totalBet === 0}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
             >
               <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Clear</span>
@@ -910,20 +947,10 @@ export const DragonTigerGame: React.FC<DragonTigerGameProps> = ({
               type="button"
               onClick={handleRepeat}
               disabled={phase === 'dealing' || !lastBets}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-amber-300/40 bg-amber-400/20 px-3.5 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/30 disabled:opacity-40"
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Repeat</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void executeDeal()}
-              disabled={phase === 'dealing' || totalBet === 0}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-2 text-xs font-extrabold text-slate-950 shadow-md hover:from-amber-300 hover:to-orange-400 disabled:opacity-40 whitespace-nowrap"
-            >
-              <Swords className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Deal Now</span>
             </button>
           </div>
         </div>

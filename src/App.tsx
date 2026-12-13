@@ -874,7 +874,11 @@ export default function App() {
   }, [activeGame, adminViewOpen, secondsLeft, activeMarket.lockSec, soundEnabled]);
 
   const isVipAccount = !isFirebaseSession && isVipUnlimitedMobile(authSession);
-  const hasNoBetLimit = isVipAccount || (isFirebaseSession && firebaseNoBetLimit);
+  const canAccessAdmin = Boolean(
+    authReady && firebaseUser && adminCheckComplete && isAdmin
+  );
+  const hasNoBetLimit =
+    isVipAccount || (isFirebaseSession && (firebaseNoBetLimit || canAccessAdmin));
   const activeMaxBetLimit = hasNoBetLimit ? Infinity : MAX_BET_LIMIT;
   const activeClaimCooldownMs = isVipAccount ? VIP_HOURLY_COOLDOWN_MS : RESET_COOLDOWN_MS;
   const activeClaimCoins = isVipAccount ? VIP_HOURLY_BONUS_COINS : INITIAL_DEMO_BALANCE;
@@ -1709,9 +1713,6 @@ export default function App() {
       o.marketId === activeMarket.id &&
       o.status === 'pending'
   );
-  const canAccessAdmin = Boolean(
-    authReady && firebaseUser && adminCheckComplete && isAdmin
-  );
 
   if (!authReady && !authSession) {
     return (
@@ -2139,6 +2140,7 @@ export default function App() {
                       onCancelOrder={handleCancelOrder}
                       onHowToPlay={() => handleNavigate('rules')}
                       maxBetLimit={activeMaxBetLimit}
+                      isAdmin={canAccessAdmin}
                     />
 
                     <HistoryLedger
@@ -2158,6 +2160,7 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
+                    isAdmin={canAccessAdmin}
                   />
                 ) : activeGame === 'chicken' ? (
                   <ChickenRoadGame
@@ -2174,6 +2177,7 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
+                    isAdmin={canAccessAdmin}
                     onServerStart={isFirebaseSession ? handleChickenServerStart : undefined}
                     onServerStep={isFirebaseSession ? handleChickenServerStep : undefined}
                     onServerCashOut={isFirebaseSession ? handleChickenServerCashOut : undefined}
@@ -2188,6 +2192,7 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
+                    isAdmin={canAccessAdmin}
                   />
                 ) : (
                   <DragonTigerGame
@@ -2199,6 +2204,7 @@ export default function App() {
                     playerLabel={playerLabel}
                     onlineCount={onlineCount}
                     maxBetLimit={activeMaxBetLimit}
+                    isAdmin={canAccessAdmin}
                   />
                 )}
 

@@ -216,8 +216,8 @@ const SEVEN_UP_PAYOUT_ROWS = [
 
 const SEVEN_UP_SPECIAL_RULES = [
   {
-    label: '15s Auto Roll or Roll Now',
-    detail: 'Har 15 second me dice automatically roll hoti hai ya aap bet lagakar turant Roll Now kar sakte hain.',
+    label: '15s Auto Dice Roll',
+    detail: 'Har 15 second me dono dice automatically shake hokar roll hoti hain.',
     color: 'text-indigo-700',
   },
   {
