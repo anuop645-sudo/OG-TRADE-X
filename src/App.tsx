@@ -49,6 +49,7 @@ import {
   JhandiRollResult,
   JhandiSymbolId,
 } from './components/JhandiMundaGame';
+import { LoadingSplash } from './components/LoadingSplash';
 import { RulesSection } from './components/RulesSection';
 import {
   SevenUpDownGame,
@@ -1728,11 +1729,11 @@ export default function App() {
   );
 
   if (!authReady && !authSession) {
-    return (
-      <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center p-4 text-xs font-semibold text-slate-500">
-        Connecting to OG TRADE...
-      </div>
-    );
+    return <LoadingSplash statusText="Initializing OG TRADE..." />;
+  }
+
+  if (isFirebaseSession && !profileLoaded && !backendAlert && !firebaseAuthBusy) {
+    return <LoadingSplash statusText="Waking server & syncing wallet..." />;
   }
 
   return (

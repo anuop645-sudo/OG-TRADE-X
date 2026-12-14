@@ -118,7 +118,7 @@ export async function apiRequest<T>(
     : `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   const method = options.method ?? 'POST';
   const canRetryTransient = method === 'GET' || path === '/api/user/bootstrap';
-  const maxAttempts = canRetryTransient ? 3 : 1;
+  const maxAttempts = canRetryTransient ? 5 : 1;
 
   let response!: Response;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -126,7 +126,7 @@ export async function apiRequest<T>(
       response = await performAuthorizedFetch(targetUrl, method, token, options.body);
     } catch (fetchErr) {
       if (attempt < maxAttempts) {
-        await new Promise((r) => window.setTimeout(r, 1200 * attempt));
+        await new Promise((r) => window.setTimeout(r, Math.min(4000, 1200 * attempt)));
         continue;
       }
       throw fetchErr;
@@ -146,7 +146,7 @@ export async function apiRequest<T>(
       attempt < maxAttempts &&
       (response.status === 502 || response.status === 503 || response.status === 504)
     ) {
-      await new Promise((r) => window.setTimeout(r, 1200 * attempt));
+      await new Promise((r) => window.setTimeout(r, Math.min(4000, 1200 * attempt)));
       continue;
     }
 
